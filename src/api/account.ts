@@ -1,9 +1,9 @@
 import type { RouteRecordNormalized } from 'vue-router';
-import axios, { AxiosRequestConfig } from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
 import qs from 'query-string';
-import { UserModel } from './user';
-import { List, Pagination } from '@/global';
-import { SOURCEAGENT } from './enum';
+import type { UserModel } from './user';
+import type { ListRes, PageParams } from '@/global';
+import type { SOURCEAGENT } from './enum';
 
 /**
  * 用户令牌信息
@@ -77,12 +77,12 @@ export type UpdateUserAvatarRes = Pick<UserModel, 'avatar'>;
 
 export function updateUserAvatar(
   data: UpdateUserAvatarReq,
-  config?: AxiosRequestConfig,
+  config?: AxiosRequestConfig
 ) {
   return axios.patch<UpdateUserAvatarRes>(
     '/api/user/avatar/update',
     data,
-    config,
+    config
   );
 }
 
@@ -99,11 +99,7 @@ export function updateUserPassword(data: UpdateUserPasswordReq) {
 }
 
 // 登录日志结果
-export enum LOGINRESULT {
-  SUCCESS = 'success',
-  FAILURE = 'failure',
-  FAULT = 'fault',
-}
+export type LOGINRESULT = 'success' | 'failure' | 'fault';
 
 // 登录日志模型
 export interface UserLoginLogModel {
@@ -131,13 +127,13 @@ export interface UserLoginLogModel {
 export interface QueryUserLoginLogReq {
   dateRange?: string[];
 }
-export type QueryUserLoginLogRes = List<UserLoginLogModel>;
+export type QueryUserLoginLogRes = ListRes<UserLoginLogModel>;
 
-export function queryUserLoginLog(params: QueryUserLoginLogReq & Pagination) {
-  const { current, pageSize, ...data } = params;
+export function queryUserLoginLog(params: QueryUserLoginLogReq & PageParams) {
+  const { page, pageSize, ...data } = params;
   return axios.post<QueryUserLoginLogRes>('/api/user/log/login', data, {
     params: {
-      current,
+      page,
       pageSize,
     },
     paramsSerializer: (obj: Record<string, any>) => {

@@ -1,118 +1,183 @@
 <script lang="ts" setup>
-  import { inject, ref } from 'vue';
-  import { Message } from '@arco-design/web-vue';
-  import * as XLSX from 'xlsx';
-  import { useWindowSize } from '@vueuse/core';
-  import SheetTable from '@/components/sheet-table/index.vue';
-  import { useSearchXxxx } from '../composables/search';
-  import { useBatchCreateXxxx } from '../composables/batch-create';
+import { inject, ref } from 'vue';
+import { Message } from '@arco-design/web-vue';
+import * as XLSX from 'xlsx';
+import { uniqBy } from 'lodash';
+import { useWindowSize } from '@vueuse/core';
+import useLoading from '@/composables/loading';
+// import SheetTable from '@/components/sheet-table/index.vue';
+import {
+  type XxxxModel,
+  type CreateOrUpdateXxxxModel,
+  createXxxx,
+} from '@/api/xxxx';
 
-  const breakpoints = inject('breakpoints') as any;
-  // 获取窗口大小
-  const { height } = useWindowSize();
+// 提交后通过事件通知父组件（创建部门）
+const emits = defineEmits<{
+  (event: 'created', data: XxxxModel[]): void;
+}>();
 
-  // 检索
-  const { fetchData } = useSearchXxxx();
+const breakpoints = inject('breakpoints') as any;
 
-  // 创建
-  const {
-    batchCreateXxxxPanelVisible,
-    batchCreateXxxxModel,
-    handleSubmitBatchCreateXxxx,
-  } = useBatchCreateXxxx();
+// 获取窗口大小
+const { height } = useWindowSize();
 
-  // onBeforeUpload
-  // 通过钩子读取文件内容，填入表格
-  const onBeforeUpload = (file: File) => {
-    // 检查文件类型
-    const acceptFileTypes = [
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-excel',
-    ];
-    if (!acceptFileTypes.includes(file.type)) {
-      Message.error('请选择Excel文件（.xlsx或.xls格式）');
+// 创建面板
+const batchCreatePanelVisible = ref<boolean>(false);
+
+// 表单数据（批量）
+const batchCreateModel = ref<CreateOrUpdateXxxxModel[]>([
+  {
+    name: undefined,
+    description: undefined,
+    tags: undefined, // 批量时输入
+  },
+]);
+
+// 触发 打开批量创建XXXX面板
+const handleOpenBatchCreate = () => {
+  batchCreatePanelVisible.value = true;
+};
+
+// 暴露方法
+defineExpose({
+  handleOpenBatchCreate,
+});
+
+// 提交 批量创建XXXX
+const { loading, setLoading } = useLoading();
+const handleSubmitBatchCreate = async () => {
+  const uniqueFiltered = uniqBy(
+    batchCreateModel.value.filter((item: CreateOrUpdateXxxxModel) => item.name !== ''),
+    (item) => item.name
+  );
+
+  if (uniqueFiltered.length === 0) {
+    Message.error('输入数据为空，填写数据再提交');
+    return false;
+  }
+  setLoading(true);
+  try {
+    const { data } = await createXxxx({ list: uniqueFiltered });
+
+    // 通过事件通知父组件（创建用户）一般直接重新请求一次即可
+    emits('created', data.list);
+
+    // data 返回的是创建成功的部门列表
+    if (data && data.list.length === uniqueFiltered.length) {
+      Message.success(`已新增${data.list.length}个XXXX`);
+      batchCreateModel.value = [];
+      return true;
+    } else {
+      Message.success(
+        `已新增${data.list.length}个XXXX，${
+          uniqueFiltered.length - data.list.length
+        }个新增失败`
+      );
+      // 如果有未成功的，将未成功的数据保留显示在表格中
+      batchCreateModel.value = data.list.filter(
+        (item: CreateOrUpdateXxxxModel) =>
+          data.list.some(
+            (it: CreateOrUpdateXxxxModel) => it.name === item.name
+          )
+      );
       return false;
     }
-    return new Promise((resolve, reject) => {
-      try {
-        const reader = new FileReader();
-        reader.readAsArrayBuffer(file);
-        reader.onload = (event) => {
-          const data = new Uint8Array(event.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-          const uploadData = (jsonData as any[][])
-            .slice(1)
-            .map((item: any[]) => {
-              const [name, description, tags] = item;
-              return {
-                name: name || '',
-                description: description || '',
-                tags: tags || '',
-              };
-            });
-          batchCreateXxxxModel.value = [
-            ...batchCreateXxxxModel.value,
-            ...uploadData,
-          ];
-          Message.success(
-            `已导入 ${uploadData.length} 条记录，检查无误后点击确定按钮进行提交`,
-          );
-          resolve(false);
-        };
-      } catch (error: any) {
-        reject(error);
-      }
-    });
-  };
+  } catch (err: any) {
+    console.error(err);
+    return false;
+  } finally {
+    setLoading(false);
+  }
+};
 
-  const handleDownloadTemplate = () => {
-    const templateData = [
-      ['名称', '描述', '标签'],
-      ['特征提取', '特征提取', '特征提取'],
-    ];
-
-    const worksheet = XLSX.utils.aoa_to_sheet(templateData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'XX信息模板');
-
-    // 设置列宽
-    worksheet['!cols'] = [
-      { width: 20 }, // 名称
-      { width: 20 }, // 描述
-      { width: 30 }, // 标签
-    ];
-
-    XLSX.writeFile(workbook, 'XX信息模板.xlsx');
-  };
-
-  // 表格列配置 表头
-  const createNetizenColumns = [
-    {
-      label: '名称',
-      key: 'name',
-      required: true, // 必须字段
-    },
-    {
-      label: '描述',
-      key: 'description',
-      required: true, // 必须字段
-    },
-    {
-      label: '标签',
-      key: 'tags',
-      required: true, // 必须字段
-    },
+// onBeforeUpload
+// 通过钩子读取文件内容，填入表格
+const onBeforeUpload = (file: File) => {
+  // 检查文件类型
+  const acceptFileTypes = [
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
   ];
+  if (!acceptFileTypes.includes(file.type)) {
+    Message.error('请选择Excel文件（.xlsx或.xls格式）');
+    return false;
+  }
+  return new Promise((resolve, reject) => {
+    try {
+      const reader = new FileReader();
+      reader.readAsArrayBuffer(file);
+      reader.onload = (event) => {
+        const data = new Uint8Array(event.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        const uploadData = (jsonData as any[][]).slice(1).map((item: any[]) => {
+          const [name, description, tags] = item;
+          return {
+            name: name || '',
+            description: description || '',
+            tags: tags || '',
+          };
+        });
+        batchCreateModel.value = [...batchCreateModel.value, ...uploadData];
+        Message.success(
+          `已导入 ${uploadData.length} 条记录，检查无误后点击确定按钮进行提交`
+        );
+        resolve(false);
+      };
+    } catch (error: any) {
+      reject(error);
+    }
+  });
+};
+
+// 导出模板
+const handleDownloadTemplate = () => {
+  const templateData = [
+    ['XXXX名称', 'XXXX描述', 'XXXX标签'],
+    ['XXX市AS分局', 'XXX市AS分局描述', 'XXX市'],
+  ];
+
+  const worksheet = XLSX.utils.aoa_to_sheet(templateData);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'XXXX信息模板');
+
+  // 设置列宽
+  worksheet['!cols'] = [
+    { width: 20 }, // XXXXX名称
+    { width: 40 }, // XXXXX描述
+    { width: 20 }, // XXXXX标签
+  ];
+
+  XLSX.writeFile(workbook, 'XXXX信息模板.xlsx');
+};
+
+const createOrgColumns = [
+  {
+    label: 'XXXX名称',
+    key: 'name',
+    required: true, // 必须字段
+  },
+  {
+    label: 'XXXX描述',
+    key: 'description',
+    required: true, // 必须字段
+  },
+  {
+    label: 'XXXX标签',
+    key: 'tags',
+    required: true, // 必须字段
+  },
+];
 </script>
 
 <template>
   <a-modal
-    v-model:visible="batchCreateXxxxPanelVisible"
+    v-model:visible="batchCreatePanelVisible"
     title-align="start"
-    title="新增XX"
+    title="创建XXXX"
     :width="768"
     :fullscreen="breakpoints.smallerOrEqual('md').value"
     :body-style="{
@@ -121,14 +186,14 @@
       overflow: 'hidden',
     }"
   >
-    <!-- 表格组件 -->
-    <SheetTable
+    <!-- 批量创建表格组件 -->
+    <!-- <SheetTable
       v-model="batchCreateXxxxModel"
-      :columns="createNetizenColumns"
-      :col-width="236"
+      :columns="createXxxxColumns"
+      :col-width="242"
       :height="Number(height) - 113"
-      :width="768"
-    />
+      :width="1024"
+    /> -->
 
     <!-- 自定义footer -->
     <template #footer>
@@ -153,14 +218,9 @@
         <div class="flex-auto"></div>
 
         <!-- 右侧默认按钮 -->
-        <a-button @click="batchCreateXxxxPanelVisible = false">取消</a-button>
-        <a-button @click="batchCreateXxxxModel = []">清空</a-button>
-        <a-button
-          type="primary"
-          @click="
-            handleSubmitBatchCreateXxxx(() => fetchData({ hideLoading: true }))
-          "
-        >
+        <a-button @click="batchCreatePanelVisible = false">取消</a-button>
+        <a-button @click="batchCreateModel = []">清空</a-button>
+        <a-button type="primary" @click="handleSubmitBatchCreate">
           确定
         </a-button>
       </div>

@@ -9,14 +9,15 @@
   } from '@/utils/format';
   import { enum2Arr } from '@/utils/transform';
   import { USERROLE } from '@/api/user';
-  import Banner from './components/banner.vue';
   import DynamicTag from '@/components/dynamic-tag/index.vue';
   import ExtendedInputTag from '@/components/extended-input-tag/index.vue';
-  import SheetTableExample from './components/sheet-table.vue';
+  import Banner from './components/banner.vue';
+  import StackBarDist from './components/stack-bar-dist.vue';
+  import StackLineDist from './components/stack-line-dist.vue';
+  import GeoDist from './components/geo-dist.vue';
 
   const inputTags = ref<string[]>([]);
 
-  const dynamicTagRef = shallowRef<any>();
   const dynamicTags = ref<any[]>([]);
   // 标签数据映射
   const tagMap: Record<string, string> = {
@@ -25,7 +26,7 @@
     '3': '标签三',
   };
   // 格式化标签图标
-  const formatTagIcon = (item: any) => {
+  const formatTagIcon = (/* item: any */) => {
     return h(IconHeart);
   };
   // 格式化标签显示值
@@ -72,7 +73,6 @@
 
       <DynamicTag
         v-model="dynamicTags"
-        ref="dynamicTagRef"
         value-key="id"
         :unique-value="true"
         :format-icon="formatTagIcon"
@@ -121,7 +121,7 @@
         @add-button-click="handleAddButtonClick"
       >
         <!-- 插槽形式编码更直观友好 -->
-        <template #icon="{ item }">
+        <template #icon>
           <!-- <component :is="formatTagIcon(item)" /> -->
           <icon-heart />
         </template>
@@ -165,7 +165,9 @@
       <a-divider />
     </div>
 
-    <SheetTableExample />
+    <StackBarDist />
+    <StackLineDist />
+    <GeoDist />
   </div>
 </template>
 

@@ -7,7 +7,7 @@ setupMock({
     // 趋势
     Mock.mock(new RegExp('/api/xxxx/trend'), () => {
       return successResponseWrap({
-        list: new Array(10).fill(0).map((_item, index) => ({
+        list: new Array(10).fill(0).map((_item) => ({
           score: Mock.Random.natural(20, 100), // 评分
           image: Mock.Random.natural(20, 100), // 柱图
           text: Mock.Random.natural(20, 100),
@@ -25,7 +25,7 @@ setupMock({
           // 去重
           new Array(Mock.Random.natural(50, 200))
             .fill(0)
-            .map((_item, index) => ({
+            .map((_item) => ({
               name: Mock.Random.pick([
                 'China',
                 'United States',

@@ -1,5 +1,5 @@
-import { ref, UnwrapRef } from 'vue';
-import { AxiosResponse } from 'axios';
+import { ref, type UnwrapRef } from 'vue';
+import type { AxiosResponse } from 'axios';
 import useLoading from './loading';
 
 // use to fetch list

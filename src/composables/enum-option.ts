@@ -7,7 +7,7 @@ import { enum2Arr } from '@/utils/transform';
 import { dayjs } from '@/utils/format';
 import useLoading from '@/composables/loading';
 import { USERROLE, USERSTATUS } from '@/api/user';
-import { SelectOption } from '@arco-design/web-vue';
+import type { SelectOption } from '@arco-design/web-vue';
 import { queryOrgList } from '@/api/org';
 
 const symbol = Symbol('ENUM-OPTIONS');
@@ -41,11 +41,15 @@ export function provideEnumOptions() {
   const handleLoadOrgOptions = async (inputValue?: string) => {
     setLoading(true);
     try {
-      const { data } = await queryOrgList({
-        orgName: inputValue || undefined,
-        current: 1,
-        pageSize: 100, // 此处为显示选项，不分页
-      });
+      const { data } = await queryOrgList(
+        {
+          orgName: inputValue || undefined,
+        },
+        {
+          page: 1,
+          pageSize: 100, // 此处为显示选项，不分页
+        }
+      );
       orgOptions.value = data.list.map((item) => ({
         label: item.orgName,
         value: item.id,

@@ -10,13 +10,19 @@ export interface ToolTipFormatterParams extends CallbackDataParams {
   axisValueLabel: string;
 }
 
-// 分页
-export interface Pagination {
-  current: number;
+// 分页参数
+export interface PageParams {
+  page: number;
   pageSize: number;
 }
 
-export interface List<T> {
+// 检索插件的模糊匹配
+export interface FuzzyParams {
+  fuzzyText: string;
+  fuzzyKeys: string[];
+}
+
+export interface ListRes<T> {
   // 总数，有些地方不需要
   total?: number;
   // 为了拓展性，列表数据放在 list 下
@@ -27,10 +33,4 @@ export interface List<T> {
 export interface SelectionState {
   visible: boolean;
   checked: string[];
-}
-
-// 检索插件的模糊匹配
-export interface FuzzyQueryModel {
-  fuzzyText: string;
-  fuzzyKeys: string[];
 }

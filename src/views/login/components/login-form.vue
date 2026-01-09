@@ -1,70 +1,83 @@
 <script lang="ts" setup>
-  import type { LoginReq } from '@/api/account';
-  import { ref, reactive, type Ref } from 'vue';
-  import { useRouter } from 'vue-router';
-  import { Message, ValidatedError } from '@arco-design/web-vue';
-  import { useStorage } from '@vueuse/core';
-  import { useUserStore } from '@/store';
-  import useLoading from '@/composables/loading';
-  import { DEFAULT_ROUTE /* , DEFAULT_ROUTE_NAME */ } from '@/router/constants';
+import { ref, reactive, type Ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { Message, ValidatedError } from '@arco-design/web-vue';
+import { camelCase, mapKeys } from 'lodash';
+import { useStorage } from '@vueuse/core';
+import { useUserStore } from '@/store';
+import useLoading from '@/composables/loading';
+import { type LoginReq, login } from '@/api/account';
+import { DEFAULT_ROUTE /* , DEFAULT_ROUTE_NAME */ } from '@/router/constants';
 
-  interface LoginConfig {
-    username: string;
-    password: string;
-    rememberPassword: boolean;
-  }
+interface LoginConfig {
+  username: string;
+  password: string;
+  rememberPassword: boolean;
+}
 
-  const router = useRouter();
-  const { loading, setLoading } = useLoading();
+const router = useRouter();
+const { loading, setLoading } = useLoading();
 
-  const userStore = useUserStore();
+const userStore = useUserStore();
 
-  const loginConfig = useStorage<LoginConfig>('__th_ls_login_config__', {
-    username: '',
-    password: '',
-    rememberPassword: true,
-  }) as unknown as Ref<LoginConfig>;
+const loginConfig = useStorage<LoginConfig>('__th_ls_login_config__', {
+  username: '',
+  password: '',
+  rememberPassword: true,
+}) as unknown as Ref<LoginConfig>;
 
-  const loginModel = reactive({
-    username: loginConfig.value.username,
-    password: loginConfig.value.password,
-  });
+const loginModel = reactive({
+  username: loginConfig.value.username,
+  password: loginConfig.value.password,
+});
 
-  const errorMessage = ref('');
+const errorMessage = ref('');
 
-  const handleSubmit = async ({
-    errors,
-    values,
-  }: {
-    errors: Record<string, ValidatedError> | undefined;
-    values: Record<string, any>;
-  }) => {
-    if (loading.value) return;
-    if (!errors) {
-      setLoading(true);
-      try {
-        await userStore.login(values as LoginReq);
-        const { redirect, ...othersQuery } = router.currentRoute.value.query;
-        router.push({
-          path: (redirect as string) || DEFAULT_ROUTE.fullPath,
-          query: {
-            ...othersQuery,
-          },
-        });
-        Message.success('登录成功，欢迎使用');
-        const { rememberPassword } = loginConfig.value;
-        const { username, password } = values;
-        // 实际生产环境需要进行加密存储。
-        // The actual production environment requires encrypted storage.
-        loginConfig.value.username = rememberPassword ? username : '';
-        loginConfig.value.password = rememberPassword ? password : '';
-      } catch (err: any) {
-        errorMessage.value = err?.message;
-      } finally {
-        setLoading(false);
+const handleSubmit = async ({
+  errors,
+  values,
+}: {
+  errors: Record<string, ValidatedError> | undefined;
+  values: Record<string, any>;
+}) => {
+  if (loading.value) return;
+  if (!errors) {
+    setLoading(true);
+    try {
+      const { data } = await login(values as LoginReq);
+      const formatedData = mapKeys(data, (_: any, key: string) =>
+        camelCase(key)
+      );
+      if (!formatedData?.accessToken || !formatedData?.refreshToken) {
+        errorMessage.value = '请求异常，请稍后重试';
+        return;
       }
+      // 保存用户信息 令牌
+      userStore.setUserInfo({ username: values.username, ...formatedData });
+
+      const { redirect, ...othersQuery } = router.currentRoute.value.query;
+      router.push({
+        path: (redirect as string) || DEFAULT_ROUTE.fullPath,
+        query: {
+          ...othersQuery,
+        },
+      });
+      Message.success('登录成功，欢迎使用');
+      const { rememberPassword } = loginConfig.value;
+      const { username, password } = values;
+      // 实际生产环境需要进行加密存储。
+      // The actual production environment requires encrypted storage.
+      loginConfig.value.username = rememberPassword ? username : '';
+      loginConfig.value.password = rememberPassword ? password : '';
+    } catch (err: any) {
+      // 重置用户信息
+      userStore.resetUserInfo();
+      errorMessage.value = err?.message;
+    } finally {
+      setLoading(false);
     }
-  };
+  }
+};
 </script>
 
 <template>

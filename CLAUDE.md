@@ -22,9 +22,9 @@
 
 ### 开发工具
 
-- **ESLint + Prettier**: 代码规范
+- **ESLint**: 代码规范
 - **Stylelint**: 样式规范
-- **Husky + lint-staged**: Git 钩子
+- **simple-git-hooks + lint-staged**: Git 钩子
 - **commitlint**: 提交信息规范
 
 ### 其他依赖
@@ -41,19 +41,19 @@
 vue3-arco-template/
 ├── config/                    # Vite 配置
 │   ├── plugin/               # 自定义插件
-│   ├── vite.config.base.mts  # 基础配置
-│   ├── vite.config.dev.mts   # 开发环境配置
-│   └── vite.config.prod.mts  # 生产环境配置
+│   ├── vite.config.base.mjs  # 基础配置
+│   ├── vite.config.dev.mjs   # 开发环境配置
+│   └── vite.config.prod.mjs  # 生产环境配置
 ├── src/
 │   ├── api/                  # API 接口
 │   ├── assets/               # 静态资源
-│   │   ├── style/           # 样式文件
+│   │   ├── styles/           # 样式文件
 │   │   └── images/          # 图片资源
 │   ├── components/           # 公共组件
 │   ├── composables/          # 组合式函数
 │   ├── directives/           # 自定义指令
 │   ├── layouts/              # 布局组件
-│   ├── locale/               # 使用国际化来做字面量映射
+│   ├── locales/               # 使用国际化来做字面量映射
 │   ├── mock/                 # 模拟数据统一管理控制
 │   ├── plugins/              # 插件
 │   ├── router/               # 路由配置
@@ -153,7 +153,7 @@ vue3-arco-template/
 - **组件文件**: kebab-case (如 `create-update-panel.vue`, `user-profile.vue`)
 - **页面文件**: kebab-case (如 `login-log.vue`, `basic-info.vue`)
 - **工具函数**: camelCase (如 `formatDate.ts`, `useMenuTree.ts`)
-- **API接口文件**: camelCase (如 `account.ts`, `user.ts`)
+- **API 接口文件**: camelCase (如 `account.ts`, `user.ts`)
 - **类型定义文件**: camelCase + `.d.ts` 后缀 (如 `types.d.ts`)
 - **常量文件**: camelCase (如 `constants.ts`)
 - **枚举文件**: camelCase (如 `enum.ts`)
@@ -171,7 +171,7 @@ vue3-arco-template/
 #### 组件命名规范
 
 - **组件名**: PascalCase (如 `UserProfile`, `CreateUpdatePanel`)
-- **Props**: camelCase (如 `showOperations`, `queryModel`)
+- **Props**: camelCase (如 `showOperations`, `exactParams`)
 - **Events**: camelCase (如 `@update`, `@delete`)
 - **Slots**: kebab-case (如 `#header`, `#footer`)
 
@@ -185,35 +185,35 @@ vue3-arco-template/
 </template>
 
 <script lang="ts" setup>
-  // 1. 导入依赖
-  import { ref, computed, watch } from 'vue';
-  import { useUserStore } from '@/store';
+// 1. 导入依赖
+import { ref, computed, watch } from 'vue';
+import { useUserStore } from '@/store';
 
-  // 2. 类型定义
-  interface Props {
-    title?: string;
-    showOperations?: boolean;
-  }
+// 2. 类型定义
+interface Props {
+  title?: string;
+  showOperations?: boolean;
+}
 
-  // 3. Props 和 Emits 定义
-  const props = withDefaults(defineProps<Props>(), {
-    showOperations: true,
-  });
+// 3. Props 和 Emits 定义
+const props = withDefaults(defineProps<Props>(), {
+  showOperations: true,
+});
 
-  // 4. 状态管理
-  const userStore = useUserStore();
+// 4. 状态管理
+const userStore = useUserStore();
 
-  // 5. 响应式数据
-  import useLoading from '@/composables/loading'
-  const { loading, setLoading } = useLoading(false);
+// 5. 响应式数据
+import useLoading from '@/composables/loading';
+const { loading, setLoading } = useLoading(false);
 
-  // 6. 计算属性
-  const doubleCount = computed(() => count.value * 2);
+// 6. 计算属性
+const doubleCount = computed(() => count.value * 2);
 
-  // 7. 事件处理函数
-  const handleSubmit = () => {
-    // 处理逻辑
-  };
+// 7. 事件处理函数
+const handleSubmit = () => {
+  // 处理逻辑
+};
 </script>
 ```
 
@@ -226,7 +226,7 @@ import { ref, provide, inject, reactive } from 'vue';
 // 2. 类型定义
 interface SearchState {
   loading: Ref<boolean>;
-  queryModel: Ref<QueryModel>;
+  exactParams: Ref<QueryModel>;
   fetchData: () => Promise<void>;
 }
 
@@ -235,7 +235,7 @@ const symbol = Symbol('SEARCH-XXXX');
 const fuzzyKeys = ['name', 'description'];
 
 // 4. 重置函数及初始化变量
-const resetQueryModel = (): QueryModel => ({
+const resetExactParams = (): QueryModel => ({
   id: undefined,
   name: undefined,
 });
@@ -261,14 +261,14 @@ export function useSearchXxxx(): SearchState {
 // 请求类型: [操作] + [实体] + Req
 export type LoginReq = Pick<UserModel, 'username' | 'password'>;
 export type QueryUserListReq = Partial<Pick<UserModel, 'id' | 'username'>>;
-export type CreateUserReq = List<CreateUpdateUserModel>;
+export type CreateUserReq = ListRes<CreateUpdateUserModel>;
 export type UpdateUserReq = CreateUpdateUserModel;
 export type DeleteUserReq = { ids: UserModel['id'][] };
 
 // 响应类型: [操作] + [实体] + Res
 export type LoginRes = UserTokenModel;
-export type QueryUserListRes = List<UserModel>;
-export type CreateUserRes = List<Partial<UserModel>>;
+export type QueryUserListRes = ListRes<UserModel>;
+export type CreateUserRes = ListRes<Partial<UserModel>>;
 export type UpdateUserRes = Partial<UserModel>;
 export type DeleteUserRes = { ids: UserModel['id'][] };
 
@@ -276,7 +276,7 @@ export type DeleteUserRes = { ids: UserModel['id'][] };
 export function login(data: LoginReq) {
   /* ... */
 }
-export function queryUserList(params: QueryUserListReq & Pagination) {
+export function queryUserList(params: QueryUserListReq & PageParams) {
   /* ... */
 }
 export function createUser(data: CreateUserReq) {
@@ -298,10 +298,10 @@ export type LoginReq = Pick<UserModel, 'username' | 'password'>;
 export type QueryUserInfoRes = Omit<UserModel, 'password' | 'accessToken'>;
 
 // 2. 分页参数处理
-export function queryUserList(params: QueryUserListReq & Pagination) {
-  const { current, pageSize, ...data } = params;
+export function queryUserList(params: QueryUserListReq & PageParams) {
+  const { page, pageSize, ...data } = params;
   return axios.post<QueryUserListRes>('/api/user/search', data, {
-    params: { current, pageSize },
+    params: { page, pageSize },
     paramsSerializer: (obj: Record<string, any>) => qs.stringify(obj),
   });
 }
@@ -311,7 +311,7 @@ export function updateUserAvatar(data: FormData, config?: AxiosRequestConfig) {
   return axios.patch<UpdateUserAvatarRes>(
     '/api/user/avatar/update',
     data,
-    config,
+    config
   );
 }
 
@@ -380,11 +380,11 @@ const useUserStore = defineStore('user', {
 ```typescript
 // 路由定义 (src/router/routes/modules/)
 export default {
-  path: '/dashboard',
-  name: 'Dashboard',
-  component: () => import('@/views/dashboard/index.vue'),
+  path: '/overview',
+  name: 'Overview',
+  component: () => import('@/views/overview/index.vue'),
   meta: {
-    locale: 'menu.dashboard',
+    locale: 'menu.overview',
     requiresAuth: true,
     roles: ['admin'],
     order: 1, // 菜单排序
@@ -458,11 +458,11 @@ const filteredData = computed(() => {
 
 // 3. 使用 watch 监听变化
 watch(
-  [queryModel, () => fuzzyQueryModel.value.fuzzyKeys],
+  [exactParams, () => fuzzyParams.value.fuzzyKeys],
   () => {
     fetchData();
   },
-  { deep: true },
+  { deep: true }
 );
 
 // 4. 使用 provide/inject 避免 prop drilling
@@ -492,16 +492,16 @@ const cleanedData = { ...data, account: data.username };
 ```typescript
 // 1. 使用 t() 函数进行文本国际化
 const { t } = useI18n();
-const title = t('menu.dashboard');
+const title = t('menu.overview');
 
 // 2. 在模板中使用
 <template>
-  <a-typography-text>{{ t('menu.dashboard') }}</a-typography-text>
+  <a-typography-text>{{ t('menu.overview') }}</a-typography-text>
 </template>
 
 // 3. 在路由 meta 中定义
 meta: {
-  locale: 'menu.dashboard',
+  locale: 'menu.overview',
 }
 ```
 
@@ -521,8 +521,8 @@ meta: {
 appStore.toggleTheme(dark: boolean)
 
 // 使用 arcodesign 中 token 来调整相关变量
-// 完整的 token 位于 src/assets/style/token.less，不要修改该文件，仅为罗列有哪些可供修改的 token
-// 如果需要调整其中的变量，参考 token 在 src/assets/style/variables.less 中修改
+// 完整的 token 位于 src/assets/styles/token.less，不要修改该文件，仅为罗列有哪些可供修改的 token
+// 如果需要调整其中的变量，参考 token 在 src/assets/styles/variables.less 中修改
 @primary-6: xxx
 ```
 
@@ -546,7 +546,7 @@ const isMobile = breakpoints.smallerOrEqual('md');
 
 ### 2. Git 工作流
 
-- **Husky**: Git 钩子
+- **simple-git-hooks**: Git 钩子
 - **lint-staged**: 暂存文件检查
 - **commitlint**: 提交信息规范
 
@@ -562,7 +562,7 @@ const isMobile = breakpoints.smallerOrEqual('md');
 
 1. 在 `src/views/` 创建页面组件
 2. 在 `src/router/routes/modules/` 添加路由配置
-3. 在 `src/locale/zh-CN.ts` 添加~~国际化~~映射文件
+3. 在 `src/locales/zh-CN.ts` 添加~~国际化~~映射文件
 4. 在 `src/api/` 添加相关接口
 
 ### 2. 创建新组件
@@ -671,11 +671,11 @@ src/views/[module]/
 ```typescript
 // 提供函数 - 在父组件中提供状态
 export function provideSearchXxxx(
-  queries: Ref<Partial<QueryXxxxListReq>>,
+  queries: Ref<Partial<QueryXxxxListReq>>
 ): SearchXxxxState {
   const state = {
     loading: ref(false),
-    queryModel: ref<QueryXxxxListReq>({}),
+    exactParams: ref<QueryXxxxListReq>({}),
     fetchData: async () => {
       /* ... */
     },
@@ -750,18 +750,18 @@ export function provideCreateUpdateXxxx(): CreateUpdateXxxxState {
 </template>
 
 <script lang="ts" setup>
-  interface Props {
-    showOperations?: boolean;
-    title?: string;
-  }
+interface Props {
+  showOperations?: boolean;
+  title?: string;
+}
 
-  const props = withDefaults(defineProps<Props>(), {
-    showOperations: true,
-  });
+const props = withDefaults(defineProps<Props>(), {
+  showOperations: true,
+});
 
-  // 使用组合式函数获取状态
-  const { loading, renderData, onPageChange } = useSearchXxxx();
-  const { selectionState } = useBatchOperateXxxx();
+// 使用组合式函数获取状态
+const { loading, renderData, onPageChange } = useSearchXxxx();
+const { selectionState } = useBatchOperateXxxx();
 </script>
 ```
 
@@ -771,15 +771,15 @@ export function provideCreateUpdateXxxx(): CreateUpdateXxxxState {
 <!-- 过滤组件 - 灵活的过滤逻辑 -->
 <template>
   <a-card>
-    <a-form ref="formRef" :model="queryModel">
+    <a-form ref="formRef" :model="exactParams">
       <div class="grid lg:grid-cols-2 xl:grid-cols-3 gap-x-4">
         <!-- 默认过滤字段 -->
         <a-form-item field="id" label="ID">
-          <a-select v-model="queryModel.id" allow-clear />
+          <a-select v-model="exactParams.id" allow-clear />
         </a-form-item>
 
         <!-- 自定义过滤字段 -->
-        <slot name="filters" :queryModel="queryModel" />
+        <slot name="filters" :exactParams="exactParams" />
       </div>
     </a-form>
 
@@ -798,13 +798,13 @@ export function provideCreateUpdateXxxx(): CreateUpdateXxxxState {
 
 ```typescript
 // 将分页状态持久化到 URL，防止刷新丢失
-const onPageChange = (current: number) => {
-  pagination.current = current;
+const onPageChange = (page: number) => {
+  pagination.page = page;
   fetchData();
 
   // 更新 URL 而不刷新页面
   const url = router.resolve({
-    query: { ...route.query, current },
+    query: { ...route.query, page },
   }).href;
   window.history.pushState({}, '', url);
 };
@@ -823,7 +823,7 @@ const onUpdateRenderData = (data: {
   switch (data.type) {
     case 'update':
       renderData.value = renderData.value.map((item) =>
-        item.id === data.record?.id ? { ...item, ...data.record } : item,
+        item.id === data.record?.id ? { ...item, ...data.record } : item
       );
       break;
     case 'create':
@@ -835,7 +835,7 @@ const onUpdateRenderData = (data: {
       break;
     case 'delete':
       renderData.value = renderData.value.filter(
-        (item) => !data?.ids?.includes(item.id),
+        (item) => !data?.ids?.includes(item.id)
       );
       break;
   }
@@ -849,13 +849,13 @@ const onUpdateRenderData = (data: {
 ```typescript
 // 路由懒加载
 export default {
-  path: '/dashboard',
-  component: () => import('@/views/dashboard/index.vue'),
+  path: '/overview',
+  component: () => import('@/views/overview/index.vue'),
 };
 
 // 组件懒加载
 const AsyncComponent = defineAsyncComponent(
-  () => import('@/components/HeavyComponent.vue'),
+  () => import('@/components/HeavyComponent.vue')
 );
 ```
 
@@ -933,7 +933,7 @@ const fetchData = async () => {
 ```typescript
 // 开发环境日志
 if (import.meta.env.DEV) {
-  console.log('Debug info:', { queryModel, renderData });
+  console.log('Debug info:', { exactParams, renderData });
 }
 
 // 条件调试
@@ -956,19 +956,19 @@ watch(debug, (value) => {
 </template>
 
 <script lang="ts" setup>
-  const hasError = ref(false);
+const hasError = ref(false);
 
-  const handleRetry = () => {
-    hasError.value = false;
-    // 重试逻辑
-  };
+const handleRetry = () => {
+  hasError.value = false;
+  // 重试逻辑
+};
 
-  // 错误捕获
-  onErrorCaptured((error) => {
-    hasError.value = true;
-    console.error('Component error:', error);
-    return false;
-  });
+// 错误捕获
+onErrorCaptured((error) => {
+  hasError.value = true;
+  console.error('Component error:', error);
+  return false;
+});
 </script>
 ```
 
@@ -1093,14 +1093,14 @@ npm run report       # 生成构建报告
 
 ### 自定义主题
 
-1. 修改 `src/assets/style/token.less`
+1. 修改 `src/assets/styles/token.less`
 2. 更新 `uno.config.ts` 中的颜色配置
 3. 测试主题切换功能
 
 ### 国际化扩展
 
-1. 在 `src/locale/` 添加语言包
-2. 更新 `src/locale/index.ts`
+1. 在 `src/locales/` 添加语言包
+2. 更新 `src/locales/index.ts`
 3. 在组件中使用 `t()` 函数
 
 ## AI 辅助开发指南

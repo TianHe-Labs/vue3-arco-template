@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router';
 import { setRouteEmitter } from '@/plugins/route-listener';
-import i18n from '@/locale';
+import i18n from '@/locales';
 import setupLoginInfoGuard from './login-info';
 import setupPermissionGuard from './permission';
 

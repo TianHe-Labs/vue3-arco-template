@@ -2,24 +2,10 @@
   import { ref } from 'vue';
   import Filter from './components/filter.vue';
   import Table from './components/table.vue';
-  import CreateUpdatePanel from './components/create-update-panel.vue';
-  import BatchCreatePanel from './components/batch-create-panel.vue';
-  import { provideSearchXxxx } from './composables/search';
-  import { provideCreateUpdateXxxx } from './composables/create-update';
-  import { provideBatchCreateXxxx } from './composables/batch-create';
-  import { provideBatchOperateXxxx } from './composables/batch-operate';
+  import { provideSearch } from './composables/search';
 
   // 搜索
-  provideSearchXxxx(ref({}));
-
-  // 创建（单个）/更新（单个）
-  provideCreateUpdateXxxx();
-
-  // 批量创建
-  provideBatchCreateXxxx();
-
-  // 批量操作：删除等
-  provideBatchOperateXxxx();
+  provideSearch(ref({}));
 </script>
 
 <template>
@@ -33,11 +19,5 @@
 
     <!-- 表格 -->
     <Table />
-
-    <!-- 创建（单个）/更新（单个） -->
-    <CreateUpdatePanel />
-
-    <!-- 批量创建 -->
-    <BatchCreatePanel />
   </div>
 </template>

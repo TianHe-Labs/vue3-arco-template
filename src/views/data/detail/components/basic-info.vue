@@ -1,12 +1,12 @@
 <script setup lang="ts">
-  import { useSearchXxxx } from '@/views/data/search/composables/search';
-  import { useCreateUpdateXxxx } from '@/views/data/search/composables/create-update';
+import { useTemplateRef } from 'vue';
+import { useSearch } from '@/views/data/search/composables/search';
+import UpdateXxxxPanel from '@/views/data/search/components/create-or-update-panel.vue';
 
-  // 复用检索逻辑
-  const { renderData } = useSearchXxxx();
+// 复用检索逻辑
+const { renderData, fetchData } = useSearch();
 
-  // 更新（单个）
-  const { handleCreateUpdateXxxx } = useCreateUpdateXxxx();
+const updatePanelRef = useTemplateRef('updatePanelRef');
 </script>
 
 <template>
@@ -18,13 +18,15 @@
       <a-button
         type="text"
         status="warning"
-        @click="handleCreateUpdateXxxx($event, renderData?.[0])"
+        @click="updatePanelRef?.handleOpenCreateOrUpdate(renderData?.[0])"
       >
         <template #icon>
           <icon-edit />
         </template>
         修改
       </a-button>
+
+      <UpdateXxxxPanel ref="updatePanelRef" @updated="fetchData" />
     </template>
 
     <a-descriptions :column="1">

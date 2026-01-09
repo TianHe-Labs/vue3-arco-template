@@ -57,7 +57,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { PropType, computed } from 'vue';
+  import { type PropType, computed } from 'vue';
   import { useRouter, useRoute } from 'vue-router';
   import { useI18n } from 'vue-i18n';
   import { useTabBarStore } from '@/store';
@@ -65,14 +65,14 @@
   import { DEFAULT_ROUTE_NAME, REDIRECT_ROUTE_NAME } from '@/router/constants';
 
   // eslint-disable-next-line no-shadow
-  enum Eaction {
-    reload = 'reload',
-    current = 'current',
-    left = 'left',
-    right = 'right',
-    others = 'others',
-    all = 'all',
-  }
+  const Eaction = {
+    reload: 'reload',
+    current: 'current',
+    left: 'left',
+    right: 'right',
+    others: 'others',
+    all: 'all',
+  } as const;
 
   const props = defineProps({
     itemData: {
@@ -119,7 +119,9 @@
     tabBarStore.deleteTag(idx, tag);
     if (props.itemData.fullPath === route.fullPath) {
       const latest = tabList.value[idx - 1]; // 获取队列的前一个tab
-      router.push({ name: latest.name });
+      if (latest) {
+        router.push({ name: latest.name });
+      }
     }
   };
 
@@ -148,7 +150,7 @@
         router.push({ name: itemData.name });
       }
     } else if (value === Eaction.others) {
-      const filterList = tabList.value.filter((el, idx) => {
+      const filterList = tabList.value.filter((_el, idx) => {
         return idx === 0 || idx === props.index;
       });
       tabBarStore.freshTabList(filterList);

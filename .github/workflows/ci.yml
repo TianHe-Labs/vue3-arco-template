@@ -6,6 +6,7 @@ on:
   workflow_dispatch: # 用于手动触发
 
 env:
+  HUSKY: false
   REGISTRY: ghcr.io
 
   REGISTRY_DOMAIN: registry.cn-shanghai.aliyuncs.com
@@ -17,41 +18,43 @@ jobs:
 
     steps:
       - name: Checkout branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v6
         with:
-          node-version: 18
+          node-version: 20
+          node-version-file: '.nvmrc' # 优先使用 node-version
+          cache: 'npm'
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 8
-          run_install: false
+      # - name: Install pnpm
+      #   uses: pnpm/action-setup@v3
+      #   with:
+      #     version: 8
+      #     run_install: false
 
-      - name: Get pnpm store
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+      # - name: Get pnpm store
+      #   shell: bash
+      #   run: |
+      #     echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
 
-      - name: Cache modules
-        uses: actions/cache@v3
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ env.cache-name }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-${{ env.cache-name }}-
-            ${{ runner.os }}-pnpm-store-
-            ${{ runner.os }}-
+      # - name: Cache modules
+      #   uses: actions/cache@v3
+      #   env:
+      #     cache-name: cache-node-modules
+      #   with:
+      #     path: ${{ env.STORE_PATH }}
+      #     key: ${{ runner.os }}-pnpm-store-${{ env.cache-name }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+      #     restore-keys: |
+      #       ${{ runner.os }}-pnpm-store-${{ env.cache-name }}-
+      #       ${{ runner.os }}-pnpm-store-
+      #       ${{ runner.os }}-
 
       - name: Install dependencies
-        run: pnpm install
+        run: npm install
 
       - name: Build app
-        run: pnpm run build
+        run: npm run build
 
       # - name: Login to ghcr
       #   uses: docker/login-action@v3

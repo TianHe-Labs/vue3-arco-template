@@ -1,7 +1,7 @@
 import Mock from 'mockjs';
 import qs from 'query-string';
 import setupMock, { successResponseWrap } from '@/plugins/setup-mock';
-import { MockRequest } from '@/mock/types.d';
+import type { MockRequest } from '@/mock/types.d';
 import { USERROLE, USERSTATUS } from '@/api/user';
 import { enum2Arr, generateCsv } from '@/utils/transform';
 
@@ -9,7 +9,7 @@ setupMock({
   setup() {
     // 用户检索
     Mock.mock(new RegExp('/api/user/search'), (req: MockRequest) => {
-      const { current, pageSize } = qs.parseUrl(req.url).query;
+      const { pageSize } = qs.parseUrl(req.url).query;
       const ps = Number(pageSize) || 20;
       return successResponseWrap({
         total: 21,

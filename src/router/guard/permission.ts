@@ -7,7 +7,7 @@ import { appRoutes } from '../routes';
 import { WHITE_LIST, NOT_FOUND } from '../constants';
 
 export default function setupPermissionGuard(router: Router) {
-  router.beforeEach(async (to, from, next) => {
+  router.beforeEach(async (to, _from, next) => {
     const appStore = useAppStore();
     const userStore = useUserStore();
     const { accessRoute, findFirstAccessibleRoute } = usePermission();
@@ -46,7 +46,7 @@ export default function setupPermissionGuard(router: Router) {
         next();
       } else {
         const destination =
-          findFirstAccessibleRoute(appRoutes, userStore.role) || NOT_FOUND;
+          findFirstAccessibleRoute(appRoutes, userStore.role as any) || NOT_FOUND;
         next(destination);
       }
     }

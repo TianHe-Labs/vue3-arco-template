@@ -39,7 +39,7 @@
           <Menu
             style="padding-bottom: calc(var(--toolbar-vertical-height) + 20px)"
           />
-          <Toolbar
+          <ToolMenu
             mode="vertical"
             style="
               position: relative;
@@ -59,7 +59,7 @@
     </a-layout>
   </a-scrollbar>
 
-  <MobileEntry
+  <MobilePopMenu
     v-if="!appStore.navbar || breakpoints.smallerOrEqual('md').value"
   />
 
@@ -72,20 +72,16 @@
   import { provideEnumOptions } from '@/composables/enum-option';
   import NavBar from '@/components/navbar/index.vue';
   import Menu from '@/components/menu/index.vue';
-  import Toolbar from '@/components/toolbar/index.vue';
+  import ToolMenu from '@/components/tool-menu/index.vue';
   import Footer from '@/components/footer/index.vue';
   import TabBar from '@/components/tab-bar/index.vue';
   import { provideFeedback } from '@/components/feedback-panel/composables/feedback';
-  import { provideSearchMessage } from '@/views/message/composables/search';
   import PageLayout from './page-layout.vue';
-  import MobileEntry from '@/components/mobile-entry/index.vue';
+  import MobilePopMenu from '@/components/mobile-pop-menu/index.vue';
   import FeedbackPanel from '@/components/feedback-panel/index.vue';
 
   // 枚举选项
   provideEnumOptions();
-
-  // 消息
-  provideSearchMessage();
 
   // 反馈
   provideFeedback();
@@ -171,8 +167,8 @@
       display: block;
       width: 1px;
       height: 100%;
-      background-color: var(--color-border);
       content: '';
+      background-color: var(--color-border);
     }
 
     & > .arco-layout-sider-children {

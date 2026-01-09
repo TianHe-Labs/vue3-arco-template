@@ -1,126 +1,124 @@
 <script lang="ts" setup>
-  import { ref, reactive, inject } from 'vue';
-  import { useI18n } from 'vue-i18n';
-  import { useRoute, useRouter } from 'vue-router';
-  import { pick } from 'lodash';
-  import { Message, TableColumnData } from '@arco-design/web-vue';
-  import useLoading from '@/composables/loading';
-  import { dayjs } from '@/utils/format';
-  import {
-    QueryUserLoginLogReq,
-    UserLoginLogModel,
-    queryUserLoginLog,
-  } from '@/api/account';
-  import { useEnumOptions } from '@/composables/enum-option';
+import { ref, reactive, inject } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { pick } from 'lodash';
+import { Message, TableColumnData } from '@arco-design/web-vue';
+import useLoading from '@/composables/loading';
+import { dayjs } from '@/utils/format';
+import {
+  type QueryUserLoginLogReq,
+  type UserLoginLogModel,
+  queryUserLoginLog,
+} from '@/api/account';
+import { useEnumOptions } from '@/composables/enum-option';
 
-  const route = useRoute();
-  const router = useRouter();
-  const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 
-  const { loading, setLoading } = useLoading();
+const { loading, setLoading } = useLoading();
 
-  // 响应式
-  const breakpoints = inject('breakpoints') as any;
-  const pagination = reactive({
-    current: Number(route.query?.current || 1),
-    pageSize: Number(route.query?.pageSize || 20),
-    total: 0,
-    size: 'small' as any,
-    simple: breakpoints.smallerOrEqual('md').value,
-    showPageSize: breakpoints.greater('md').value,
-    showTotal: true,
-    hideOnSinglePage: true,
-    bufferSize: 1,
-  });
+// 响应式
+const breakpoints = inject('breakpoints') as any;
+const pagination = reactive({
+  page: Number(route.query?.page || 1),
+  pageSize: Number(route.query?.pageSize || 20),
+  total: 0,
+  size: 'small' as any,
+  simple: breakpoints.smallerOrEqual('md').value,
+  showPageSize: breakpoints.greater('md').value,
+  showTotal: true,
+  hideOnSinglePage: true,
+  bufferSize: 1,
+});
 
-  const queryModel = reactive<QueryUserLoginLogReq>({
-    dateRange: undefined,
-  });
+const exactParams = reactive<QueryUserLoginLogReq>({
+  dateRange: undefined,
+});
 
-  const renderData = ref<UserLoginLogModel[]>([]);
+const renderData = ref<UserLoginLogModel[]>([]);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const cleanedParams = {
-        ...pick(pagination, ['current', 'pageSize']),
-        ...queryModel,
-      };
-      const { data } = await queryUserLoginLog(cleanedParams);
-      renderData.value = data.list;
-      pagination.total = data.total || 0;
-    } catch (err: any) {
-      Message.error(err?.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchData = async () => {
+  setLoading(true);
+  try {
+    const cleanedParams = {
+      ...pick(pagination, ['page', 'pageSize']),
+      ...exactParams,
+    };
+    const { data } = await queryUserLoginLog(cleanedParams);
+    renderData.value = data.list;
+    pagination.total = data.total || 0;
+  } catch (err: any) {
+    Message.error(err?.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
+fetchData();
+
+// 分页
+const onPageChange = (page: number) => {
+  // v-model 双向绑定，则不需要手动绑定
+  pagination.page = page;
   fetchData();
 
-  // 分页
-  const onPageChange = (current: number) => {
-    // v-model 双向绑定，则不需要手动绑定
-    pagination.current = current;
-    fetchData();
+  const url = router.resolve({ query: { ...route.query, page } }).href;
+  window.history.pushState({}, '', url);
+};
+const onPageSizeChange = async (pageSize: number) => {
+  // v-model 双向绑定，则不需要手动绑定
+  pagination.pageSize = pageSize;
+  pagination.page = 1;
+  fetchData();
 
-    const url = router.resolve({ query: { ...route.query, current } }).href;
-    window.history.pushState({}, '', url);
-  };
-  const onPageSizeChange = async (pageSize: number) => {
-    // v-model 双向绑定，则不需要手动绑定
-    pagination.pageSize = pageSize;
-    pagination.current = 1;
-    fetchData();
+  const url = router.resolve({
+    query: { ...route.query, page: 1, pageSize },
+  }).href;
+  window.history.pushState({}, '', url);
+};
 
-    const url = router.resolve({
-      query: { ...route.query, current: 1, pageSize },
-    }).href;
-    window.history.pushState({}, '', url);
-  };
+const renderColumns: TableColumnData[] = [
+  {
+    title: '#',
+    dataIndex: 'index',
+    slotName: 'index',
+    align: 'center',
+    fixed: 'left',
+    width: 50,
+  },
+  {
+    title: '登录结果',
+    dataIndex: 'result',
+    slotName: 'result',
+    cellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '生物验证',
+    dataIndex: 'bioResult',
+    slotName: 'bioResult',
+    cellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '多因素验证',
+    dataIndex: 'mfaResult',
+    slotName: 'mfaResult',
+    cellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '登录来源',
+    dataIndex: 'sourceAgent',
+    slotName: 'sourceAgent',
+    cellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '登录时间',
+    dataIndex: 'createdAt',
+    slotName: 'createdAt',
+    cellClass: 'whitespace-nowrap',
+  },
+];
 
-  const renderColumns: TableColumnData[] = [
-    {
-      title: '#',
-      dataIndex: 'index',
-      slotName: 'index',
-      align: 'center',
-      fixed: 'left',
-      width: 50,
-    },
-    {
-      title: '登录结果',
-      dataIndex: 'result',
-      slotName: 'result',
-      cellClass: 'whitespace-nowrap',
-    },
-    {
-      title: '生物验证',
-      dataIndex: 'bioResult',
-      slotName: 'bioResult',
-      cellClass: 'whitespace-nowrap',
-    },
-    {
-      title: '多因素验证',
-      dataIndex: 'mfaResult',
-      slotName: 'mfaResult',
-      cellClass: 'whitespace-nowrap',
-    },
-    {
-      title: '登录来源',
-      dataIndex: 'sourceAgent',
-      slotName: 'sourceAgent',
-      cellClass: 'whitespace-nowrap',
-    },
-    {
-      title: '登录时间',
-      dataIndex: 'createdAt',
-      slotName: 'createdAt',
-      cellClass: 'whitespace-nowrap',
-    },
-  ];
-
-  const { rangeShortcuts } = useEnumOptions();
+const { rangeShortcuts } = useEnumOptions();
 </script>
 
 <template>
@@ -135,7 +133,7 @@
       <div class="flex items-center gap-2">
         <!-- 时间范围筛选 -->
         <a-range-picker
-          v-model="queryModel.dateRange"
+          v-model="exactParams.dateRange"
           size="small"
           :shortcuts="rangeShortcuts"
           class="!md:w-260px"

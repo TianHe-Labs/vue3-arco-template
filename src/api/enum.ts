@@ -1,9 +1,5 @@
 // 存放通用的枚举值 或者 备选值，确保统一减少重复
-export enum SOURCEAGENT {
-  WEB = 'web',
-  APP = 'app',
-  API = 'api',
-}
+export type SOURCEAGENT = 'web' | 'app' | 'api';
 
 // 民族选项
 export const ethnicityOptions = [

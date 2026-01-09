@@ -1,73 +1,89 @@
-import { provide, inject, Ref, reactive, ref, watch, shallowRef, h } from 'vue';
 import {
-  FormInstance,
-  Input,
-  Message,
-  Modal,
-  PaginationProps,
-} from '@arco-design/web-vue';
+  type Ref,
+  provide,
+  inject,
+  ref,
+  computed,
+  useTemplateRef,
+  reactive,
+  h,
+} from 'vue';
+import { type FormInstance, Input, Message, Modal } from '@arco-design/web-vue';
 import { useRoute, useRouter } from 'vue-router';
+import NProgress from 'nprogress';
 import { isEmpty, isObject, omitBy, pick } from 'lodash';
 import saveAs from 'file-saver';
+// import { useTimeoutPoll } from '@vueuse/core';
 import useLoading from '@/composables/loading';
 import {
+  type UserModel,
+  type QueryUserListReq,
   queryUserList,
-  UserModel,
-  QueryUserListReq,
   exportUserList,
+  deleteUser,
 } from '@/api/user';
-import { FuzzyQueryModel } from '@/global';
 import { dayjs } from '@/utils/format';
+import type { FuzzyParams, PageParams, SelectionState } from '@/global';
 
-interface SearchUserState {
-  loading: Ref<boolean>;
-  // 分页属性
-  pagination: PaginationProps;
-
-  // 检索表单
-  queryFormRef: Ref<FormInstance>;
-  queryModel: Ref<QueryUserListReq>;
-
-  // 模糊检索条件（多属性匹配）
-  fuzzyKeys: string[];
-  fuzzyQueryModel: Ref<FuzzyQueryModel>;
-
-  renderData: Ref<UserModel[]>;
-
-  fetchData: (opts?: any) => Promise<void>;
-
-  // 分页
-  onPageChange: (current: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
-
-  handleResetQueryModel: (keys?: string[]) => void;
-
-  onUpdateRenderData: (data: {
-    type: 'update' | 'create' | 'delete';
-    record?: UserModel;
-    records?: UserModel[];
-    ids?: UserModel['id'][];
-  }) => void;
-
-  // 导出
-  exportLoading: Ref<boolean>;
-  handleExportData: () => void;
+interface MetaData {
+  total: number;
+  page?: number;
+  pageSize?: number;
 }
 
-const symbol = Symbol('SEARCH-USER');
+interface SearchState {
+  loading: Ref<boolean>;
+  // 分页参数
+  pageParams: Ref<PageParams>;
+  // 检索参数表单实例，用于手动触发校验
+  searchFormRef: Ref<FormInstance>;
+  // 精确检索参数（选项组件）
+  exactParams: Ref<QueryUserListReq>;
+  // 模糊检索参数（输入组件）
+  fuzzyKeys: string[];
+  fuzzyParams: Ref<FuzzyParams>;
+  // 合并处理后的检索参数（exactParams + fuzzyParams）
+  searchParams: Ref<QueryUserListReq>;
+  // 检索结果
+  renderMeta: MetaData; // 检索结果元数据，如统计信息
+  renderData: Ref<UserModel[]>; // 检索结果列表
+  // 检索请求
+  fetchData: (opts?: any) => Promise<void>;
+  // 检索参数/分页参数改变时，重新请求
+  handleRefetchData: (opts?: any) => Promise<void>;
+  // 重置检索参数
+  handleResetSearchParams: (keys?: string[]) => void;
+  // 导出
+  handleExportData: () => void;
+  // 列表显示勾选（列表中 序号列 # / 勾选框 切换）
+  selectionState: SelectionState;
+  toggleSelection: (visible?: boolean) => void;
+  handleSubmitDelete: (ids?: UserModel['id'][]) => Promise<void>;
+  handleBatchDelete: () => Promise<void>;
+}
 
-// 用于（指定属性的）全文关键词检索
+const symbol = Symbol('SEARCH');
+
+// 用于设置分页参数
+const resetPageParams = (opts?: any): PageParams => {
+  return {
+    page: opts?.page || 1,
+    pageSize: opts?.pageSize || 20,
+  };
+};
+
+// 用于指定属性的模糊检索
 const fuzzyKeys = ['username', 'nickname', 'email', 'phone'];
 
-const resetFuzzyQueryModel = (): FuzzyQueryModel => {
+const resetFuzzyParams = (): FuzzyParams => {
   return {
     fuzzyText: '', // 匹配的具体值
     fuzzyKeys, // 匹配哪些属性
   };
 };
 
-// 用于指定属性的精确筛选
-const resetQueryModel = (keys?: string[]): QueryUserListReq => {
+// 用于指定属性的精确检索
+const resetExactParams = (keys?: string[]): QueryUserListReq => {
   const defaultModel = {
     username: undefined,
     nickname: undefined,
@@ -85,76 +101,81 @@ const resetQueryModel = (keys?: string[]): QueryUserListReq => {
   return defaultModel;
 };
 
-/**
- * 检索和导出，请求参数是一致的，可以共用请求参数，所以合并在一起
- */
-export function provideSearchUser(): SearchUserState {
+export function provideSearch(): SearchState {
   const { loading, setLoading } = useLoading();
 
-  // 响应式
-  const breakpoints = inject('breakpoints') as any;
-
-  // 分页条件
+  // 分页参数
   const route = useRoute();
-  const pagination = reactive({
-    // 将分页持久化到地址栏中，防止刷新丢失分页，影响用户体验
-    current: Number(route.query?.current || 1),
-    pageSize: Number(route.query?.pageSize || 20),
-    total: 0,
-    size: 'small' as any,
-    simple: breakpoints.smallerOrEqual('md').value,
-    showPageSize: breakpoints.greater('md').value,
-    showTotal: true,
-    hideOnSinglePage: true,
-    bufferSize: 1,
-  });
+  const router = useRouter();
+  const pageParams = ref<PageParams>(
+    resetPageParams({
+      page: Number(route.query?.page),
+      pageSize: Number(route.query?.pageSize),
+    })
+  );
 
-  // 绑定表单实例
-  const queryFormRef = shallowRef<FormInstance>();
+  // 检索表单
+  const searchFormRef = useTemplateRef<FormInstance>('searchFormRef');
+  // 精确筛选参数
+  const exactParams = ref<QueryUserListReq>(resetExactParams());
+  // 模糊检索参数（多属性匹配）
+  const fuzzyParams = ref<FuzzyParams>(resetFuzzyParams());
 
-  // 精确筛选条件
-  const queryModel = ref<QueryUserListReq>(resetQueryModel());
-
-  // 模糊检索条件（多属性匹配）
-  const fuzzyQueryModel = ref<FuzzyQueryModel>(resetFuzzyQueryModel());
-
-  // 检索结果
-  const renderData = ref<UserModel[]>([]);
-
-  const fetchData = async (opts?: any) => {
-    // 必要的表单校验
-    const errors = await queryFormRef.value?.validate();
-    if (errors && Object.keys(errors).length > 0) {
-      return;
-    }
-
-    // 控制是否显示 loading
-    if (!opts?.hideLoading) {
-      setLoading(true);
-    }
-
-    // 参数处理
-    const cleanedParams = {
-      // 合并分页参数
-      ...pick(pagination, ['current', 'pageSize']),
+  // 处理后的检索参数
+  const searchParams = computed(() => {
+    return {
       // 过滤掉空值参数，剔除0, '', null, undefined / '',[]
       ...omitBy(
-        queryModel.value,
-        (value) => !value || (isObject(value) && isEmpty(value)),
+        exactParams.value,
+        (value) => !value || (isObject(value) && isEmpty(value))
       ),
       // 处理合并全文检索参数
-      ...(fuzzyQueryModel.value.fuzzyText
-        ? fuzzyQueryModel.value.fuzzyKeys.reduce((obj: any, key) => {
-            obj[key] = [fuzzyQueryModel.value.fuzzyText];
+      ...(fuzzyParams.value.fuzzyText
+        ? fuzzyParams.value.fuzzyKeys.reduce((obj: any, key) => {
+            obj[key] = [fuzzyParams.value.fuzzyText];
             return obj;
           }, {})
         : {}),
     };
+  });
+
+  // 检索结果
+  const renderMeta = reactive<MetaData>({
+    total: 0,
+  });
+  const renderData = ref<UserModel[]>([]);
+
+  const fetchData = async (opts?: any) => {
+    // 必要的表单校验
+    const errors = await searchFormRef.value?.validate();
+    if (errors && Object.keys(errors).length > 0) {
+      return;
+    }
+
+    // 控制是否显示加载状态
+    // 适用于需要轮询时，不显示加载状态
+    if (!opts?.hideLoading) {
+      setLoading(true);
+    }
 
     try {
-      const { data } = await queryUserList(cleanedParams);
-      renderData.value = data.list;
-      pagination.total = data.total || 0;
+      const { data } = await queryUserList(
+        searchParams.value,
+        pageParams.value
+      );
+      renderData.value = data?.list || [];
+      renderMeta.total = data?.total || 0;
+
+      // 将分页持久化到地址栏中，防止刷新页面丢失分页，影响用户体验
+      // 如果一个页面中有多个分页，可以不需要在地址栏中持久化，避免相互干扰
+      const url = router.resolve({
+        query: {
+          ...route.query,
+          ...pageParams.value,
+        },
+      }).href;
+      // 不用 router.push({ query: xxx })，因为会刷新整个页面，影响用户体验
+      window.history.pushState({}, '', url);
     } catch (err: any) {
       Message.error(err?.message);
     } finally {
@@ -164,121 +185,29 @@ export function provideSearchUser(): SearchUserState {
 
   fetchData();
 
-  // 重置
-  const handleResetQueryModel = (keys?: string[]) => {
-    queryModel.value = { ...queryModel.value, ...resetQueryModel(keys) };
+  // 轮询
+  // useTimeoutPoll(() => fetchData({ hideLoading: true }), 5000);
+
+  // 检索参数/分页参数改变时，重新请求（重置分页参数）
+  const handleRefetchData = async (opts?: any) => {
+    pageParams.value = resetPageParams(opts);
+    fetchData();
+  };
+
+  // 重置检索条件表单
+  const handleResetSearchParams = (keys?: string[]) => {
+    exactParams.value = {
+      ...exactParams.value,
+      ...resetExactParams(keys),
+    };
     if (!keys || !keys?.length) {
-      fuzzyQueryModel.value = resetFuzzyQueryModel();
+      fuzzyParams.value = resetFuzzyParams();
     }
+    // 根据实际情况决定是否在重置检索条件后重新请求
+    handleRefetchData();
   };
-
-  const router = useRouter();
-  // 分页
-  const onPageChange = (current: number) => {
-    // 如果 v-model 双向绑定，则不需要手动绑定
-    pagination.current = current;
-    fetchData();
-
-    // 将分页持久化到地址栏中，防止刷新丢失分页，影响用户体验
-    // 不可以使用router.push({ query: { ...route.query, current: 1, pageSize } })
-    // 因为会刷新整个页面，用户体验很糟糕
-    const url = router.resolve({ query: { ...route.query, current } }).href;
-    window.history.pushState({}, '', url);
-  };
-
-  const onPageSizeChange = (pageSize: number) => {
-    // 如果 v-model 双向绑定，则不需要手动绑定
-    pagination.pageSize = pageSize;
-    pagination.current = 1;
-    fetchData();
-
-    // 将分页持久化到地址栏中，防止刷新丢失分页，影响用户体验
-    // 不可以使用router.push({ query: { ...route.query, current: 1, pageSize } })
-    // 因为会刷新整个页面，用户体验很糟糕
-    const url = router.resolve({
-      query: { ...route.query, current: 1, pageSize },
-    }).href;
-    window.history.pushState({}, '', url);
-  };
-
-  // 响应更新列表
-  // 更新渲染数据，删除、新增、更新时使用，惰性请求
-  const onUpdateRenderData = (data: {
-    type: 'update' | 'create' | 'delete';
-    record?: UserModel;
-    records?: UserModel[];
-    ids?: UserModel['id'][];
-  }) => {
-    switch (data.type) {
-      case 'update':
-        // 更新
-        renderData.value = renderData.value.map((item) => {
-          if (item.id === data.record?.id) {
-            return {
-              ...item,
-              ...data.record,
-            };
-          }
-          return item;
-        });
-        break;
-      case 'create':
-        // 创建
-        if (data.records) {
-          // 如果传入的是数组，则批量添加
-          renderData.value.unshift(...data.records);
-        } else {
-          renderData.value.unshift(data.record as UserModel);
-        }
-        break;
-      case 'delete':
-        renderData.value = renderData.value.filter(
-          (item) => !data?.ids?.includes(item.id),
-        );
-
-        // 如果整页被删除，则重置分页，并重新请求数据
-        if (renderData.value.length === 0) {
-          pagination.current = 1;
-          fetchData();
-        }
-        break;
-      default:
-        break;
-    }
-  };
-
-  // 条件改变
-  // 对于需要 <a-input /> 手动输入的筛选值，通过输入框的回车 press-enter 事件来触发检索
-  // 否则在用户输入过程中（筛选参数的变量已随之变化）就触发检索请求，影响用户体验
-  // 同时注意，使用也要开启 allow-clear 属性，绑定 <a-input /> 的 clear 事件
-  watch(
-    // 对于fuzzyQueryModel只监听fuzzyKeys select
-    // 至于fuzzyText 由 input 事件手动触发（输入框回车、点击查询按钮）
-    [queryModel, () => fuzzyQueryModel.value.fuzzyKeys],
-    () => {
-      // 重置分页
-      pagination.current = 1;
-      pagination.pageSize = 20;
-      fetchData();
-
-      // 将分页持久化到地址栏中，防止刷新丢失分页，影响用户体验
-      // 不可以使用router.push({ query: { ...route.query, current: 1, pageSize } })
-      // 因为会刷新整个页面，用户体验很糟糕
-      const url = router.resolve({
-        query: {
-          ...route.query,
-          current: pagination.current,
-          pageSize: pagination.pageSize,
-        },
-      }).href;
-      window.history.pushState({}, '', url);
-    },
-    { deep: true },
-  );
 
   // 导出
-  // 条件与检索相同
-  const { loading: exportLoading, setLoading: setExportLoading } = useLoading();
   const handleExportData = () => {
     // 水印信息输入框的值
     let watermarkText = '';
@@ -297,56 +226,100 @@ export function provideSearchUser(): SearchUserState {
       cancelText: '取消',
       onOk: async () => {
         try {
-          setExportLoading(true);
-
-          const cleanedParams = {
-            // 过滤掉空值参数，剔除0, '', null, undefined / '',[]
-            ...omitBy(
-              queryModel.value,
-              (value) => !value || (isObject(value) && isEmpty(value)),
-            ),
-          };
-
-          console.log(cleanedParams);
-
-          const resp = await exportUserList(cleanedParams);
-
-          console.log(resp);
-
+          NProgress.start();
+          const resp = await exportUserList(searchParams.value);
           // 创建下载链接
           const blob = new Blob([resp.data], {
             type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           });
-
+          // 保存文件
           saveAs(blob, `用户数据导出_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
         } catch (err: any) {
           Message.error(err?.message);
         } finally {
-          setExportLoading(false);
+          NProgress.done();
         }
       },
     });
   };
 
-  const returnState: SearchUserState = {
+  // 列表显示勾选（列表中 序号列 # / 勾选框 切换）
+  // 用于批量操作
+  const selectionState = reactive<SelectionState>({
+    visible: false,
+    checked: [],
+  });
+
+  const toggleSelection = (visible?: boolean) => {
+    selectionState.checked = [];
+    selectionState.visible = visible ?? !selectionState.visible;
+  };
+
+  // 删除用户 单个 或 批量
+  const handleSubmitDelete = async (ids?: UserModel['id'][]) => {
+    if (!ids || ids.length === 0) {
+      Message.warning('选择要删除的用户');
+      return;
+    }
+    // 弹窗确认
+    Modal.confirm({
+      title: '警告',
+      titleAlign: 'start',
+      content: '确认删除用户？',
+      onOk: async () => {
+        try {
+          const { data } = await deleteUser({ ids });
+
+          if (data && data.ids.length === ids.length) {
+            Message.success(`已删除${ids.length}个用户`);
+          } else {
+            Message.success(
+              `已删除${data?.ids?.length}个用户，${
+                ids.length - (data?.ids?.length || 0)
+              }个删除失败`
+            );
+          }
+          toggleSelection(false);
+          fetchData({ hideLoading: true });
+        } catch (err: any) {
+          Message.error(err?.message);
+        }
+      },
+    });
+  };
+
+  // 当调用不传入参数时，用 $event 来捕获事件，防止影响真正的参数
+  const handleBatchDelete = async () => {
+    if (selectionState.visible) {
+      // 如果勾选框显示，则删除
+      await handleSubmitDelete(selectionState.checked);
+    } else {
+      // 如果勾选框隐藏，则显示
+      toggleSelection(true);
+    }
+  };
+
+  const returnState: SearchState = {
     loading,
-    pagination,
-    queryFormRef,
-    queryModel,
+    pageParams,
+    searchFormRef,
+    exactParams,
     fuzzyKeys,
-    fuzzyQueryModel,
+    fuzzyParams,
+    searchParams,
+    renderMeta,
     renderData,
 
     fetchData,
-    handleResetQueryModel,
-    onPageChange,
-    onPageSizeChange,
-
-    onUpdateRenderData,
-
-    // 导出
-    exportLoading,
+    handleRefetchData,
+    handleResetSearchParams,
     handleExportData,
+
+    selectionState,
+    toggleSelection,
+
+    handleSubmitDelete,
+    handleBatchDelete,
   };
 
   provide(symbol, returnState);
@@ -354,6 +327,6 @@ export function provideSearchUser(): SearchUserState {
   return returnState;
 }
 
-export function useSearchUser(): SearchUserState {
-  return inject(symbol) as SearchUserState;
+export function useSearch(): SearchState {
+  return inject(symbol) as SearchState;
 }

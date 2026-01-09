@@ -1,114 +1,107 @@
 <script lang="ts" setup>
-  import { computed } from 'vue';
-  import { TableColumnData } from '@arco-design/web-vue';
-  import { dayjs } from '@/utils/format';
-  import { useSearchXxxx } from '../composables/search';
-  import { useCreateUpdateXxxx } from '../composables/create-update';
-  import { useBatchCreateXxxx } from '../composables/batch-create';
-  import { useBatchOperateXxxx } from '../composables/batch-operate';
+import { computed, useTemplateRef, inject } from 'vue';
+import { TableColumnData } from '@arco-design/web-vue';
+// import { dayjs } from '@/utils/format';
+import { useSearch } from '../composables/search';
+import CreateOrUpdatePanel from './create-or-update-panel.vue';
+import BatchCreatePanel from './batch-create-panel.vue';
 
-  interface Props {
-    title?: string;
-    showOperations?: boolean; // 是否显示操作列、批量操作等
-  }
+interface Props {
+  title?: string;
+  showOperations?: boolean; // 是否显示操作列、批量操作等
+}
 
-  const props = withDefaults(defineProps<Props>(), {
-    showOperations: true,
-  });
+const props = withDefaults(defineProps<Props>(), {
+  showOperations: true,
+});
 
-  // 搜索
-  const {
-    loading,
-    pagination,
-    queryModel,
-    renderData,
-    onPageChange,
-    onPageSizeChange,
-    onUpdateRenderData,
-    exportLoading,
-    handleExportData,
-  } = useSearchXxxx();
+// 搜索
+const {
+  loading,
+  pageParams,
+  renderMeta,
+  renderData,
+  fetchData,
+  handleRefetchData,
+  selectionState,
+  toggleSelection,
+  handleSubmitDelete,
+  handleBatchDelete,
+} = useSearch();
 
-  // 创建（单个）/更新（单个）
-  const { handleCreateUpdateXxxx } = useCreateUpdateXxxx();
+// 创建或更新（单个）
+const createOrUpdatePanelRef = useTemplateRef('createOrUpdatePanelRef');
 
-  // 批量创建
-  const { handleBatchCreateXxxx } = useBatchCreateXxxx();
+// 创建（批量）
+const batchCreatePanelRef = useTemplateRef('batchCreatePanelRef');
 
-  // 批量操作：删除等
-  const {
-    selectionState,
-    toggleSelection,
-    handleSubmitDeleteXxxx,
-    handleBatchDeleteXxxx,
-  } = useBatchOperateXxxx();
+// 表格分页
+const breakpoints = inject('breakpoints') as any;
 
-  // 表格列
-  const renderColumns = computed<TableColumnData[]>(() => [
-    ...(selectionState.visible
-      ? []
-      : [
-          {
-            title: '#',
-            dataIndex: 'index',
-            slotName: 'index',
-            align: 'center',
-            fixed: 'left',
-            width: 50,
-          },
-        ]),
-    {
-      title: '名称',
-      dataIndex: 'name',
-      slotName: 'name',
-      fixed: 'left',
-      headerCellClass: 'whitespace-nowrap',
-    },
-    // {
-    //   title: '描述',
-    //   dataIndex: 'description',
-    //   slotName: 'description',
-    //   headerCellClass: 'whitespace-nowrap',
-    // },
-    {
-      title: '标签',
-      dataIndex: 'tags',
-      slotName: 'tags',
-      headerCellClass: 'whitespace-nowrap',
-    },
-    {
-      title: '创建时间',
-      dataIndex: 'createdAt',
-      slotName: 'createdAt',
-      headerCellClass: 'whitespace-nowrap',
-    },
-    {
-      title: '操作',
-      dataIndex: 'operations',
-      slotName: 'operations',
-      fixed: 'right',
-      width: props.showOperations ? 160 : 80,
-      headerCellClass: 'whitespace-nowrap',
-    },
-  ]);
+const renderColumns = computed<TableColumnData[]>(() => [
+  ...(selectionState.visible
+    ? []
+    : [
+        {
+          title: '#',
+          dataIndex: 'index',
+          slotName: 'index',
+          align: 'center',
+          fixed: 'left',
+          width: 50,
+        },
+      ]),
+  {
+    title: '名称',
+    dataIndex: 'name',
+    slotName: 'name',
+    fixed: 'left',
+    headerCellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '描述',
+    dataIndex: 'description',
+    slotName: 'description',
+    headerCellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '标签',
+    dataIndex: 'tags',
+    slotName: 'tags',
+    headerCellClass: 'whitespace-nowrap',
+  },
+  {
+    title: '操作',
+    dataIndex: 'operations',
+    slotName: 'operations',
+    fixed: 'right',
+    width: props.showOperations ? 160 : 80,
+    headerCellClass: 'whitespace-nowrap',
+  },
+]);
 </script>
 
 <template>
-  <a-card :header-style="{ padding: '16px 16px 0', borderBottom: 'none' }">
+  <a-card
+    :header-style="{
+      padding: '16px 16px 0',
+      borderBottom: 'none',
+    }"
+  >
     <template #title>
       <div class="flex items-center gap-2">
-        <!-- 页面需要复用时，支持修改标题等 -->
-        <a-typography-text v-if="title">
+        <!-- <a-typography-text v-if="title">
           {{ title }}
-        </a-typography-text>
+        </a-typography-text> -->
 
         <span class="arco-pagination-total">
-          {{ $t('pagination.total', [pagination.total]) }}
+          {{ $t('pagination.total', [renderMeta.total]) }}
         </span>
         <!-- 占位 -->
-        <div flex="auto"> </div>
+        <div flex="auto"></div>
       </div>
     </template>
+
     <template v-if="showOperations" #extra>
       <div class="flex gap-3">
         <!-- 删除 -->
@@ -125,26 +118,29 @@
           status="danger"
           size="small"
           class="!px-3"
-          @click="handleBatchDeleteXxxx(onUpdateRenderData)"
+          @click="handleBatchDelete"
         >
+          <template #icon>
+            <icon-delete />
+          </template>
           批量删除
         </a-button>
 
-        <!-- 新增 -->
+        <!-- 创建 -->
         <a-button-group size="small" type="outline">
           <!-- 创建（单个） -->
           <a-button
             type="outline"
             size="small"
             class="!px-3"
-            @click="handleCreateUpdateXxxx"
+            @click="createOrUpdatePanelRef?.handleOpenCreateOrUpdate()"
           >
             <template #icon>
-              <icon-plus />
+              <icon-user-add />
             </template>
-            新增
+            创建
           </a-button>
-          <!-- 批量新增 -->
+          <!-- 批量创建 -->
           <a-dropdown position="br">
             <a-button>
               <template #icon>
@@ -152,24 +148,27 @@
               </template>
             </a-button>
             <template #content>
-              <a-doption @click="handleBatchCreateXxxx"> 批量新增 </a-doption>
+              <a-doption @click="batchCreatePanelRef?.handleOpenBatchCreate">
+                批量创建
+              </a-doption>
             </template>
           </a-dropdown>
         </a-button-group>
 
-        <!-- 导出 -->
-        <a-button
-          size="small"
-          type="outline"
-          class="!px-3"
-          :loading="exportLoading"
-          @click="handleExportData"
-        >
-          <template #icon>
-            <icon-download />
-          </template>
-          导出
-        </a-button>
+        <!-- 可以根据需要自行调整事件响应逻辑，例如前端更新列表，不再重复请求数据；此处默认直接刷新列表数据 -->
+
+        <!-- 创建或更新（单个）面板 -->
+        <CreateOrUpdatePanel
+          ref="createOrUpdatePanelRef"
+          @created="fetchData({ hideLoading: true })"
+          @updated="fetchData({ hideLoading: true })"
+        />
+
+        <!-- 批量创建面板 -->
+        <BatchCreatePanel
+          ref="batchCreatePanelRef"
+          @created="fetchData({ hideLoading: true })"
+        />
       </div>
     </template>
     <a-table
@@ -177,9 +176,19 @@
       row-key="id"
       :loading="loading"
       :bordered="false"
-      :pagination="pagination"
       :columns="renderColumns"
       :data="renderData"
+      :pagination="{
+        current: pageParams.page,
+        pageSize: pageParams.pageSize,
+        total: renderMeta.total,
+        size: 'small' as any,
+        simple: breakpoints.smallerOrEqual('md').value,
+        showPageSize: breakpoints.greater('md').value,
+        showTotal: true,
+        hideOnSinglePage: true,
+        bufferSize: 1,
+      }"
       :row-selection="
         selectionState.visible
           ? { type: 'checkbox', showCheckedAll: true, onlyCurrent: false }
@@ -187,55 +196,29 @@
       "
       :scroll="{ x: 'max-content' }"
       filter-icon-align-left
-      @page-change="onPageChange"
-      @page-size-change="onPageSizeChange"
+      @page-change="(page: number) => handleRefetchData({ page })"
+      @page-size-change="(pageSize: number) => handleRefetchData({ pageSize })"
     >
-      <!-- 序号 + (pagination.current - 1) * pagination.pageSize -->
+      <!-- 序号 + (pagination.page - 1) * pagination.pageSize -->
       <template #index="{ rowIndex }">
         <span class="font-number font-bold italic opacity-40">
           {{ rowIndex + 1 }}
         </span>
       </template>
 
-      <!-- 描述 -->
-      <!-- <template #description="{ record }">
-        <a-typography-paragraph type="secondary">
-          {{ record.description }}
-        </a-typography-paragraph>
-      </template> -->
-
-      <!-- 标签 -->
-      <template #tags="{ record }">
-        <div flex="~ wrap gap-1">
-          <a-tag
-            v-for="tag in record.tags"
-            :key="tag"
-            :data-name="tag"
-            :checked="queryModel.tags?.includes(tag)"
-            checkable
-            class="!text-base before:content-['#']"
-          >
-            <span :data-name="tag" class="truncate">{{ tag }}</span>
-          </a-tag>
-        </div>
+      <!-- 部门 -->
+      <template #orgName="{ record }">
+        <!-- <a-tag :color="$t(`orgLevel.color.${record.orgLevel?.toLowerCase()}`)">
+          {{ $t(`orgLevel.text.${record.orgLevel?.toLowerCase()}`) }}
+        </a-tag> -->
+        <a-typography-text class="ml-2">
+          {{ record?.orgName }}
+        </a-typography-text>
       </template>
 
-      <!-- 创建时间 -->
-      <template #createdAt="{ record }">
-        <div class="flex flex-col gap-0.5">
-          <a-typography-text
-            type="secondary"
-            class="!text-sm !whitespace-nowrap"
-          >
-            {{ dayjs(record.createdAt).fromNow() }}
-          </a-typography-text>
-          <a-typography-text
-            type="secondary"
-            class="!text-sm !whitespace-nowrap"
-          >
-            {{ dayjs(record.createdAt).format('L LTS') }}
-          </a-typography-text>
-        </div>
+      <!-- 上级部门 -->
+      <template #parentOrgId="{ record }">
+        {{ record.parentOrg?.orgName }}
       </template>
 
       <!-- 操作 -->
@@ -252,15 +235,13 @@
             详情
           </a-button>
         </router-link>
-
-        <!-- 按钮较多时，根据操作使用频率 分行显示 删改等操作放一行 -->
         <div v-if="showOperations" class="flex items-center">
           <a-button
-            status="warning"
             size="small"
             type="text"
+            status="warning"
             class="!px-2"
-            @click="handleCreateUpdateXxxx($event, record)"
+            @click="createOrUpdatePanelRef?.handleOpenCreateOrUpdate(record)"
           >
             <template #icon>
               <icon-edit />
@@ -269,10 +250,10 @@
           </a-button>
           <a-button
             status="danger"
-            size="small"
             type="text"
+            size="small"
             class="!px-2"
-            @click="handleSubmitDeleteXxxx([record.id], onUpdateRenderData)"
+            @click="handleSubmitDelete([record.id])"
           >
             <template #icon>
               <icon-delete />

@@ -1,81 +1,50 @@
 <script lang="ts" setup>
-  import { useSearchXxxx } from '../composables/search';
-  import { useEnumOptions } from '@/composables/enum-option';
+import { useSearch } from '../composables/search';
 
-  const {
-    queryFormRef,
-    queryModel,
-    fuzzyQueryModel,
-    fetchData,
-    handleResetQueryModel,
-  } = useSearchXxxx();
+const {
+  exactParams,
+  fuzzyParams,
+  handleRefetchData,
+  handleResetSearchParams,
+} = useSearch();
 
-  const fuzzyKeyOptions = [
-    {
-      label: '名称',
-      value: 'name',
-    },
-    {
-      label: '描述',
-      value: 'description',
-    },
-  ];
-
-  const { rangeShortcuts } = useEnumOptions();
+const fuzzyKeyOptions = [
+  {
+    label: '名称',
+    value: 'name',
+  },
+  {
+    label: '描述',
+    value: 'description',
+  },
+];
 </script>
 
 <template>
   <a-card>
-    <a-form ref="queryFormRef" :model="queryModel" auto-label-width>
-      <div class="grid lg:grid-cols-2 xl:grid-cols-3 gap-x-4">
+    <a-form ref="searchFormRef" :model="exactParams" auto-label-width>
+      <div class="grid lg:grid-cols-2 gap-x-4">
         <!-- 精确匹配 -->
-        <a-form-item field="id" label="ID" :rules="[]">
-          <a-select
-            v-model="queryModel.id"
-            allow-clear
-            allow-create
-            allow-search
-            placeholder="选择ID"
+        <!-- <a-form-item field="orgLevel" label="部门层级" :rules="[]">
+          <a-radio-group
+            v-model="exactParams.orgLevel"
+            :options="levelOptions"
           />
-        </a-form-item>
-        <!-- 精确匹配 -->
-        <a-form-item field="tags" label="标签">
-          <a-select
-            v-model="queryModel.tags"
-            multiple
-            allow-clear
-            allow-create
-            allow-search
-            placeholder="选择标签"
-          />
-        </a-form-item>
-
-        <!-- 创建时间 -->
-        <a-form-item field="createdRange" label="创建时间" :rules="[]">
-          <a-range-picker
-            v-model="queryModel.createdRange"
-            show-time
-            :time-picker-props="{
-              defaultValue: ['00:00:00', '23:59:59'],
-            }"
-            :shortcuts="rangeShortcuts"
-            allow-clear
-            class="!w-full"
-          />
-        </a-form-item>
+        </a-form-item> -->
 
         <!-- 指定属性的全文检索 -->
+        <!-- orgName, orgDescription, orgArea -->
         <a-form-item
           label="全文检索"
-          class="lg:col-span-2 xl:col-span-3"
+          class="lg:col-span-2"
           content-class="flex-wrap gap-2"
         >
           <a-input-search
-            v-model="fuzzyQueryModel.fuzzyText"
+            v-model="fuzzyParams.fuzzyText"
             allow-clear
             placeholder="输入检索关键字"
-            @press-enter="fetchData"
-            @clear="fetchData"
+            @press-enter="handleRefetchData()"
+            @clear="handleRefetchData()"
           >
             <template #suffix>
               <a-divider
@@ -83,7 +52,7 @@
                 class="!hidden !lg:inline-block"
               />
               <a-select
-                v-model="fuzzyQueryModel.fuzzyKeys"
+                v-model="fuzzyParams.fuzzyKeys"
                 multiple
                 show-header-on-empty
                 :bordered="false"
@@ -98,13 +67,13 @@
                   <icon-select-all />
                 </template>
                 <template #header>
-                  <div p="x-4 y-2" text="text-3"> 选择匹配属性 </div>
+                  <div p="x-4 y-2" text="text-3">选择匹配属性</div>
                 </template>
               </a-select>
             </template>
           </a-input-search>
           <a-select
-            v-model="fuzzyQueryModel.fuzzyKeys"
+            v-model="fuzzyParams.fuzzyKeys"
             multiple
             show-header-on-empty
             :allow-search="false"
@@ -117,7 +86,7 @@
               <icon-select-all />
             </template>
             <template #header>
-              <div p="x-4 y-2" text="text-3"> 选择匹配属性 </div>
+              <div p="x-4 y-2" text="text-3">选择匹配属性</div>
             </template>
           </a-select>
         </a-form-item>
@@ -129,13 +98,13 @@
     <div class="h-full flex gap-4">
       <!-- 占位将左、右多个元素分别挤压到两侧，减少标签嵌套 -->
       <div class="flex-auto"></div>
-      <a-button @click="handleResetQueryModel()">
+      <a-button @click="handleResetSearchParams()">
         <template #icon>
           <icon-refresh />
         </template>
         重置
       </a-button>
-      <a-button type="primary" @click="fetchData">
+      <a-button type="primary" @click="handleRefetchData()">
         <template #icon>
           <icon-search />
         </template>

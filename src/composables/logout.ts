@@ -8,7 +8,7 @@ export default function useLogout() {
 
   return {
     logout(logoutTo?: string) {
-      userStore.logout();
+      userStore.resetUserInfo();
       removeRouteListener();
       appStore.clearAppServerMenus();
       const currentRoute = router.currentRoute.value;

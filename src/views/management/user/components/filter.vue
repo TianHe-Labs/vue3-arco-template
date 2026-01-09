@@ -1,66 +1,62 @@
 <script lang="ts" setup>
-  import { useEnumOptions } from '@/composables/enum-option';
-  import { useSearchUser } from '../composables/search';
-  import { ref, shallowRef } from 'vue';
-  import { OrgModel, queryOrgList } from '@/api/org';
-  import useLoading from '@/composables/loading';
-  import { SelectOption } from '@arco-design/web-vue';
+import { useEnumOptions } from '@/composables/enum-option';
+import { useSearch } from '../composables/search';
 
-  const {
-    queryFormRef,
-    queryModel,
-    fuzzyQueryModel,
-    fetchData,
-    handleResetQueryModel,
-  } = useSearchUser();
+const {
+  exactParams,
+  fuzzyParams,
+  handleRefetchData,
+  handleResetSearchParams,
+} = useSearch();
 
-  const fuzzyKeyOptions = [
-    {
-      label: '用户名',
-      value: 'username',
-    },
-    {
-      label: '用户昵称',
-      value: 'nickname',
-    },
-    {
-      label: '电子邮箱',
-      value: 'email',
-    },
-    {
-      label: '手机号码',
-      value: 'phone',
-    },
-  ];
+const fuzzyKeyOptions = [
+  {
+    label: '用户名',
+    value: 'username',
+  },
+  {
+    label: '用户昵称',
+    value: 'nickname',
+  },
+  {
+    label: '电子邮箱',
+    value: 'email',
+  },
+  {
+    label: '手机号码',
+    value: 'phone',
+  },
+];
 
-  // 枚举选项
-  const {
-    loading,
-    roleOptions,
-    statusOptions,
-    orgOptions,
-    handleLoadOrgOptions,
-  } = useEnumOptions();
+// 枚举选项
+const {
+  loading,
+  roleOptions,
+  statusOptions,
+  orgOptions,
+  handleLoadOrgOptions,
+} = useEnumOptions();
 </script>
 
 <template>
   <a-card>
-    <a-form ref="queryFormRef" :model="queryModel" auto-label-width>
+    <a-form ref="searchFormRef" :model="exactParams" auto-label-width>
       <div class="grid lg:grid-cols-2 xl:grid-cols-3 gap-x-4">
         <!-- 精确匹配 -->
         <a-form-item field="status" label="账号状态" :rules="[]">
           <a-radio-group
-            v-model="queryModel.status"
+            v-model="exactParams.status"
             :options="statusOptions"
             allow-clear
             allow-search
             placeholder="选择账号状态"
+            @change="handleRefetchData()"
           />
         </a-form-item>
         <!-- 精确匹配 -->
         <a-form-item field="org" label="所属部门" :rules="[]">
           <a-select
-            v-model="queryModel.orgId"
+            v-model="exactParams.orgId"
             :options="orgOptions"
             :loading="loading"
             allow-clear
@@ -71,6 +67,7 @@
             "
             @input-value-change="handleLoadOrgOptions"
             @search="handleLoadOrgOptions"
+            @change="handleRefetchData()"
           />
           <!-- 打开时加载部门选项 -->
           <!-- 输入值改变时加载部门选项 -->
@@ -79,17 +76,18 @@
         <!-- 精确匹配 -->
         <a-form-item field="role" label="角色权限" :rules="[]">
           <a-select
-            v-model="queryModel.role"
+            v-model="exactParams.role"
             :options="roleOptions"
             allow-clear
             allow-search
             placeholder="选择角色权限"
+            @change="handleRefetchData()"
           />
         </a-form-item>
         <!-- 如果是roles -->
         <!-- <a-form-item field="roles" label="角色权限" :rules="[]">
           <a-select
-            v-model="queryModel.roles"
+            v-model="exactParams.roles"
             :options="roleOptions"
             multiple
             allow-clear
@@ -106,11 +104,11 @@
           content-class="flex-wrap gap-2"
         >
           <a-input-search
-            v-model="fuzzyQueryModel.fuzzyText"
+            v-model="fuzzyParams.fuzzyText"
             allow-clear
             placeholder="输入检索关键字"
-            @press-enter="fetchData"
-            @clear="fetchData"
+            @press-enter="handleRefetchData()"
+            @clear="handleRefetchData()"
           >
             <template #suffix>
               <a-divider
@@ -118,7 +116,7 @@
                 class="!hidden !lg:inline-block"
               />
               <a-select
-                v-model="fuzzyQueryModel.fuzzyKeys"
+                v-model="fuzzyParams.fuzzyKeys"
                 multiple
                 show-header-on-empty
                 :bordered="false"
@@ -133,13 +131,13 @@
                   <icon-select-all />
                 </template>
                 <template #header>
-                  <div p="x-4 y-2" text="text-3"> 选择匹配属性 </div>
+                  <div p="x-4 y-2" text="text-3">选择匹配属性</div>
                 </template>
               </a-select>
             </template>
           </a-input-search>
           <a-select
-            v-model="fuzzyQueryModel.fuzzyKeys"
+            v-model="fuzzyParams.fuzzyKeys"
             multiple
             show-header-on-empty
             :allow-search="false"
@@ -152,7 +150,7 @@
               <icon-select-all />
             </template>
             <template #header>
-              <div p="x-4 y-2" text="text-3"> 选择匹配属性 </div>
+              <div p="x-4 y-2" text="text-3">选择匹配属性</div>
             </template>
           </a-select>
         </a-form-item>
@@ -164,13 +162,13 @@
     <div class="h-full flex gap-4">
       <!-- 占位将左、右多个元素分别挤压到两侧，减少标签嵌套 -->
       <div class="flex-auto"></div>
-      <a-button @click="handleResetQueryModel()">
+      <a-button @click="handleResetSearchParams()">
         <template #icon>
           <icon-refresh />
         </template>
         重置
       </a-button>
-      <a-button type="primary" @click="fetchData">
+      <a-button type="primary" @click="handleRefetchData()">
         <template #icon>
           <icon-search />
         </template>

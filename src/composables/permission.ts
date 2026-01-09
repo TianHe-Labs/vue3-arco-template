@@ -1,4 +1,4 @@
-import { RouteLocationNormalized, RouteRecordRaw } from 'vue-router';
+import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router';
 import { useUserStore } from '@/store';
 import { USERROLE } from '@/api/user';
 
@@ -21,7 +21,7 @@ export default function usePermission() {
     },
     findFirstAccessibleRoute(
       _routers: any,
-      role = USERROLE.ADMIN,
+      role: USERROLE = USERROLE.ADMIN
       // roles: USERROLE[] = []
     ) {
       const clonedRouters = [..._routers];

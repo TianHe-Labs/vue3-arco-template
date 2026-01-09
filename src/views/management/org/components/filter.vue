@@ -1,37 +1,33 @@
 <script lang="ts" setup>
-  import { useI18n } from 'vue-i18n';
-  import { useSearchOrg } from '../composables/search';
+import { useSearch } from '../composables/search';
 
-  const {
-    queryFormRef,
-    queryModel,
-    fuzzyQueryModel,
-    fetchData,
-    handleResetQueryModel,
-  } = useSearchOrg();
+const {
+  exactParams,
+  fuzzyParams,
+  handleRefetchData,
+  handleResetSearchParams,
+} = useSearch();
 
-  const { t } = useI18n();
-
-  const fuzzyKeyOptions = [
-    {
-      label: '部门名称',
-      value: 'orgName',
-    },
-    {
-      label: '部门描述',
-      value: 'orgDescription',
-    },
-  ];
+const fuzzyKeyOptions = [
+  {
+    label: '部门名称',
+    value: 'orgName',
+  },
+  {
+    label: '部门描述',
+    value: 'orgDescription',
+  },
+];
 </script>
 
 <template>
   <a-card>
-    <a-form ref="queryFormRef" :model="queryModel" auto-label-width>
+    <a-form ref="searchFormRef" :model="exactParams" auto-label-width>
       <div class="grid lg:grid-cols-2 gap-x-4">
         <!-- 精确匹配 -->
         <!-- <a-form-item field="orgLevel" label="部门层级" :rules="[]">
           <a-radio-group
-            v-model="queryModel.orgLevel"
+            v-model="exactParams.orgLevel"
             :options="levelOptions"
           />
         </a-form-item> -->
@@ -44,11 +40,11 @@
           content-class="flex-wrap gap-2"
         >
           <a-input-search
-            v-model="fuzzyQueryModel.fuzzyText"
+            v-model="fuzzyParams.fuzzyText"
             allow-clear
             placeholder="输入检索关键字"
-            @press-enter="fetchData"
-            @clear="fetchData"
+            @press-enter="handleRefetchData()"
+            @clear="handleRefetchData()"
           >
             <template #suffix>
               <a-divider
@@ -56,7 +52,7 @@
                 class="!hidden !lg:inline-block"
               />
               <a-select
-                v-model="fuzzyQueryModel.fuzzyKeys"
+                v-model="fuzzyParams.fuzzyKeys"
                 multiple
                 show-header-on-empty
                 :bordered="false"
@@ -71,13 +67,13 @@
                   <icon-select-all />
                 </template>
                 <template #header>
-                  <div p="x-4 y-2" text="text-3"> 选择匹配属性 </div>
+                  <div p="x-4 y-2" text="text-3">选择匹配属性</div>
                 </template>
               </a-select>
             </template>
           </a-input-search>
           <a-select
-            v-model="fuzzyQueryModel.fuzzyKeys"
+            v-model="fuzzyParams.fuzzyKeys"
             multiple
             show-header-on-empty
             :allow-search="false"
@@ -90,7 +86,7 @@
               <icon-select-all />
             </template>
             <template #header>
-              <div p="x-4 y-2" text="text-3"> 选择匹配属性 </div>
+              <div p="x-4 y-2" text="text-3">选择匹配属性</div>
             </template>
           </a-select>
         </a-form-item>
@@ -102,13 +98,13 @@
     <div class="h-full flex gap-4">
       <!-- 占位将左、右多个元素分别挤压到两侧，减少标签嵌套 -->
       <div class="flex-auto"></div>
-      <a-button @click="handleResetQueryModel()">
+      <a-button @click="handleResetSearchParams()">
         <template #icon>
           <icon-refresh />
         </template>
         重置
       </a-button>
-      <a-button type="primary" @click="fetchData">
+      <a-button type="primary" @click="handleRefetchData()">
         <template #icon>
           <icon-search />
         </template>

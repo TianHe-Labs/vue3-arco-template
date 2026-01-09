@@ -1,6 +1,6 @@
 import {
   defineConfig,
-  presetUno,
+  presetWind3,
   presetAttributify,
   presetWebFonts,
   presetIcons,
@@ -14,7 +14,7 @@ export default defineConfig({
       也可以在unocss.config.ts中改变默认配置，使用arcodesign的选择器，
       这里的修改就是选择前一种方式
     */
-    presetUno({
+    presetWind3({
       dark: {
         // light: 'body[arco-theme=light]',
         dark: 'body[arco-theme=dark]',
@@ -46,8 +46,8 @@ export default defineConfig({
   theme: {
     // 同步 ArcoDesign 的 box-shadow 变量 https://arco.design/vue/docs/token
     // 使用 unocss class 或 attribute 的时候，可以与 arcodesign 保持一致
-    // ArcoDesign 默认主题具体色颜色值可参见 src/assets/style/token.less
-    // 如果需要修改颜色值，参照 src/assets/style/token.less
+    // ArcoDesign 默认主题具体色颜色值可参见 src/assets/styles/token.less
+    // 如果需要修改颜色值，参照 src/assets/styles/token.less
     // 在 src/assets/styles/variables.less 中统一修改，此文件不需要改动
     boxShadow: {
       // 'special': '0 0 1px rgba(0, 0, 0, 0.3)',

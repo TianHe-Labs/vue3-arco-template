@@ -1,18 +1,18 @@
 import Mock from 'mockjs';
 import qs from 'query-string';
 import setupMock, { successResponseWrap } from '@/plugins/setup-mock';
-import { MockRequest } from '@/mock/types';
+import type { MockRequest } from '@/mock/types';
 import { generateCsv } from '@/utils/transform';
 
 setupMock({
   setup() {
     // 部门检索
     Mock.mock(new RegExp('/api/org/search'), (req: MockRequest) => {
-      const { current, pageSize } = qs.parseUrl(req.url).query;
+      const { pageSize } = qs.parseUrl(req.url).query;
       const ps = Number(pageSize) || 20;
       return successResponseWrap({
         total: Mock.Random.integer(100, 500),
-        list: new Array(ps).fill(0).map((_, index) =>
+        list: new Array(ps).fill(0).map((_item) =>
           Mock.mock({
             id: '@guid',
             orgName: '@cword(3, 6)',

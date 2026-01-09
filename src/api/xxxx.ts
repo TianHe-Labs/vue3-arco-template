@@ -1,6 +1,6 @@
 import axios from 'axios';
 import qs from 'query-string';
-import { List, Pagination } from '@/global';
+import type { ListRes, PageParams } from '@/global';
 
 export interface XxxxModel {
   id: string;
@@ -19,32 +19,42 @@ export interface XxxxModel {
 export interface QueryXxxxListReq extends Partial<XxxxModel> {
   createdRange?: string[]; // 创建时间范围
 }
-export type QueryXxxxListRes = List<XxxxModel>;
+export type QueryXxxxListRes = ListRes<XxxxModel>;
 
-export function queryXxxxList(params: QueryXxxxListReq & Pagination) {
-  const { current, pageSize, ...data } = params;
-
-  return axios.post<QueryXxxxListRes>('/api/xxxx/search', data, {
-    params: { current, pageSize },
-    paramsSerializer: (obj: Record<string, any>) => {
-      return qs.stringify(obj);
-    },
-  });
+export function queryXxxxList(
+  searchParams: QueryXxxxListReq,
+  pageParams: PageParams
+) {
+  return axios.post<QueryXxxxListRes>(
+    '/api/xxxx/search', // 请求体参数
+    { ...searchParams },
+    // 查询参数
+    {
+      params: { ...pageParams },
+      paramsSerializer: (obj: Record<string, any>) => {
+        return qs.stringify(obj);
+      },
+    }
+  );
 }
 
 /**
  * 导出，参数与查询列表相同，返回 blob 文件流
  */
-export function exportXxxxList(data: QueryXxxxListReq) {
-  return axios.post('/api/xxxx/export', data, {
-    responseType: 'blob',
-  });
+export function exportXxxxList(searchParams: QueryXxxxListReq) {
+  return axios.post(
+    '/api/xxxx/export',
+    { ...searchParams },
+    {
+      responseType: 'blob',
+    }
+  );
 }
 
 /**
  * 创建或更新表单模型
  */
-export type CreateUpdateXxxxModel = Partial<
+export type CreateOrUpdateXxxxModel = Partial<
   Pick<XxxxModel, 'id' | 'name' | 'description' | 'tags'>
 >;
 
@@ -52,24 +62,24 @@ export type CreateUpdateXxxxModel = Partial<
  * 创建，单个（近似于更新，只是没有ID，页面逻辑上可以与更新复用）和批量
  */
 
-export type CreateXxxxReq = List<CreateUpdateXxxxModel>;
+export type CreateXxxxReq = ListRes<CreateOrUpdateXxxxModel>;
 
 // 返回创建成功的数据列表
-export type CreateXxxxRes = List<CreateUpdateXxxxModel>;
+export type CreateXxxxRes = ListRes<CreateOrUpdateXxxxModel>;
 
 export function createXxxx(data: CreateXxxxReq) {
-  return axios.post<CreateXxxxRes>('/api/xxxx/create', data);
+  return axios.post('/api/xxxx/create', data);
 }
 
 /**
  * 更新
  */
-export type UpdateXxxxReq = CreateUpdateXxxxModel;
+export type UpdateXxxxReq = CreateOrUpdateXxxxModel;
 
 export type UpdateXxxxRes = Partial<XxxxModel>;
 
 export function updateXxxx(data: UpdateXxxxReq) {
-  return axios.put<UpdateXxxxRes>('/api/xxxx/update', data);
+  return axios.put('/api/xxxx/update', data);
 }
 
 /**

@@ -3,7 +3,7 @@ import setupMock, {
   successResponseWrap,
   failureResponseWrap,
 } from '@/plugins/setup-mock';
-import { MockRequest } from '@/mock/types.d';
+import type { MockRequest } from '@/mock/types.d';
 import { USERROLE, USERSTATUS } from '@/api/user';
 import { omit } from 'lodash';
 
@@ -65,20 +65,20 @@ setupMock({
     Mock.mock(new RegExp('/api/user/menu'), () => {
       const menuList = [
         {
-          path: '/dashboard',
-          name: 'Dashboard',
+          path: '/overview',
+          name: 'Overview',
           meta: {
-            title: '仪表盘',
+            title: '概览',
             requiresAuth: true,
             icon: 'icon-dashboard',
             order: 1,
           },
           children: [
             {
-              path: 'overview',
-              name: 'Overview',
+              path: '',
+              name: 'Dashboard',
               meta: {
-                title: '概览',
+                title: '仪表盘',
                 requiresAuth: true,
               },
             },

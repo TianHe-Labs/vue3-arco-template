@@ -5,16 +5,18 @@ import { isNumber } from './is';
 /**
  * 将枚举对象转换为数组
  * @example
- * enum Status {
- *   Active = 1,
- *   Inactive = 2
- * }
+ * const Status = {
+ *   Active: 1,
+ *   Inactive: 2
+ * } as const;
+ * type Status = (typeof Status)[keyof typeof Status];
  * const arr = enum2Arr(Status); // [1, 2]
  *
- * enum Direction {
- *   Up = 'UP',
- *   Down = 'DOWN'
- * }
+ * const Direction = {
+ *   Up: 'UP',
+ *   Down: 'DOWN'
+ * } as const;
+ * type Direction = (typeof Direction)[keyof typeof Direction];
  * const arr = enum2Arr(Direction); // ['UP', 'DOWN']
  * @param obj 枚举对象
  * @returns 包含枚举值的数组

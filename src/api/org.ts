@@ -1,6 +1,6 @@
 import axios from 'axios';
 import qs from 'query-string';
-import { List, Pagination } from '@/global';
+import type { ListRes, PageParams } from '@/global';
 
 /**
  * 部门信息，可根据实际业务拓展
@@ -30,17 +30,24 @@ export interface OrgModel {
  */
 export type QueryOrgListReq = Partial<Pick<OrgModel, 'id' | 'orgName'>>;
 
-export type QueryOrgListRes = List<OrgModel>;
+export type QueryOrgListRes = ListRes<OrgModel>;
 
-export function queryOrgList(params: QueryOrgListReq & Pagination) {
-  const { current, pageSize, ...data } = params;
-
-  return axios.post<QueryOrgListRes>('/api/org/search', data, {
-    params: { current, pageSize },
-    paramsSerializer: (obj: Record<string, any>) => {
-      return qs.stringify(obj);
-    },
-  });
+export function queryOrgList(
+  searchParams: QueryOrgListReq,
+  pageParams: PageParams
+) {
+  return axios.post<QueryOrgListRes>(
+    '/api/org/search',
+    // 请求体参数
+    { ...searchParams },
+    // 查询参数
+    {
+      params: { ...pageParams },
+      paramsSerializer: (obj: Record<string, any>) => {
+        return qs.stringify(obj);
+      },
+    }
+  );
 }
 
 /**
@@ -48,16 +55,20 @@ export function queryOrgList(params: QueryOrgListReq & Pagination) {
  */
 export type ExportOrgListReq = QueryOrgListReq;
 
-export function exportOrgList(data: ExportOrgListReq) {
-  return axios.post('/api/org/export', data, {
-    responseType: 'blob',
-  });
+export function exportOrgList(searchParams: ExportOrgListReq) {
+  return axios.post(
+    '/api/org/export',
+    { ...searchParams },
+    {
+      responseType: 'blob',
+    }
+  );
 }
 
 /**
  * 创建或更新部门表单数据
  */
-export type CreateUpdateOrgModel = Partial<
+export type CreateOrUpdateOrgModel = Partial<
   Pick<
     OrgModel,
     'id' | 'orgName' | 'orgDescription' | 'parentOrgId' | 'parentOrgName'
@@ -67,24 +78,24 @@ export type CreateUpdateOrgModel = Partial<
 /**
  * 创建部门，单个（近似于更新，只是没有ID，页面逻辑上可以与更新复用）和批量
  */
-export type CreateOrgReq = List<CreateUpdateOrgModel>;
+export type CreateOrgReq = ListRes<CreateOrUpdateOrgModel>;
 
 // 返回创建成功的数据列表
-export type CreateOrgRes = List<Partial<OrgModel>>;
+export type CreateOrgRes = ListRes<Partial<OrgModel>>;
 
 export function createOrg(data: CreateOrgReq) {
-  return axios.post<CreateOrgRes>('/api/org/create', data);
+  return axios.post('/api/org/create', data);
 }
 
 /**
  * 更新部门，单个
  */
-export type UpdateOrgReq = CreateUpdateOrgModel;
+export type UpdateOrgReq = CreateOrUpdateOrgModel;
 
 export type UpdateOrgRes = Partial<OrgModel>;
 
 export function updateOrg(data: UpdateOrgReq) {
-  return axios.put<UpdateOrgRes>('/api/org/update', data);
+  return axios.put('/api/org/update', data);
 }
 
 /**

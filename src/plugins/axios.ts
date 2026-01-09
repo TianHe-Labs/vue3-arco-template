@@ -4,10 +4,11 @@ import axios, {
   type AxiosError,
 } from 'axios';
 import { Message } from '@arco-design/web-vue';
-import i18n from '@/locale';
+import i18n from '@/locales';
 import { useUserStore } from '@/store';
 import useLogout from '@/composables/logout';
-import { isNumber } from 'lodash';
+import { isNumber, mapKeys, camelCase } from 'lodash';
+import { updateUserToken } from '@/api/account';
 
 // 请求队列管理器
 class RequestQueue {
@@ -76,7 +77,7 @@ axios.interceptors.request.use(
   (error) => {
     // do something
     return Promise.reject(error);
-  },
+  }
 );
 
 // add response interceptors
@@ -125,7 +126,23 @@ axios.interceptors.response.use(
 
       try {
         // 获取新的 access token
-        await userStore.updateUserToken();
+        if (!userStore.refreshToken) {
+          logout();
+          return Promise.reject(error);
+        }
+
+        const { data } = await updateUserToken({
+          refreshToken: userStore.refreshToken,
+        });
+        const formatedData = mapKeys(data, (_: any, key: string) =>
+          camelCase(key)
+        );
+
+        if (!formatedData?.accessToken) {
+          logout();
+          return Promise.reject(error);
+        }
+        userStore.setUserInfo(formatedData);
 
         // 重发队列中的所有请求
         const queue = requestQueue.getQueue();
@@ -139,7 +156,7 @@ axios.interceptors.response.use(
               reject(err);
               throw err;
             }
-          }),
+          })
         );
 
         // 清空队列
@@ -180,5 +197,5 @@ axios.interceptors.response.use(
       return axios.request(errorConfig);
     } */
     return Promise.reject(new Error(message || t(status) || error.message));
-  },
+  }
 );

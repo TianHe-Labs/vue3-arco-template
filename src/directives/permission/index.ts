@@ -1,4 +1,4 @@
-import { DirectiveBinding } from 'vue';
+import type { DirectiveBinding } from 'vue';
 import { useUserStore } from '@/store';
 import { enum2Arr } from '@/utils/transform';
 import { USERROLE } from '@/api/user';

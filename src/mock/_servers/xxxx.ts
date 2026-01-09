@@ -2,7 +2,7 @@ import Mock, { Random } from 'mockjs';
 import qs from 'query-string';
 import { generateCsv } from '@/utils/transform';
 import setupMock, { successResponseWrap } from '@/plugins/setup-mock';
-import { MockRequest } from '@/mock/types.d';
+import type { MockRequest } from '@/mock/types.d';
 
 const xxxxs = Mock.mock({
   'list|55': [
@@ -21,8 +21,8 @@ setupMock({
   setup: () => {
     // 列表
     Mock.mock(new RegExp('/api/xxxx/search'), (req: MockRequest) => {
-      const { current = 1, pageSize = 10 } = qs.parseUrl(req.url).query;
-      const p = current as number;
+      const { page = 1, pageSize = 10 } = qs.parseUrl(req.url).query;
+      const p = page as number;
       const ps = pageSize as number;
       return successResponseWrap({
         list: xxxxs.list.slice((p - 1) * ps, p * ps),

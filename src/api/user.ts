@@ -1,24 +1,27 @@
 import axios from 'axios';
 import qs from 'query-string';
-import { List, Pagination } from '@/global';
-import { OrgModel } from './org';
+import type { ListRes, PageParams } from '@/global';
+import type { OrgModel } from './org';
 
 /**
  * 角色
  */
-export enum USERROLE {
-  DEVELOPER = 'developer',
-  ADMIN = 'admin',
-  COMMON = 'common',
-}
+export const USERROLE = {
+  DEVELOPER: 'developer',
+  ADMIN: 'admin',
+  COMMON: 'common',
+} as const;
+
+export type USERROLE = (typeof USERROLE)[keyof typeof USERROLE];
 
 /**
  * 状态
  */
-export enum USERSTATUS {
-  ACTIVE = 'active',
-  BLOCKED = 'blocked',
-}
+export const USERSTATUS = {
+  ACTIVE: 'active',
+  BLOCKED: 'blocked',
+} as const;
+export type USERSTATUS = (typeof USERSTATUS)[keyof typeof USERSTATUS];
 
 /**
  * 用户信息，可根据实际业务拓展
@@ -68,17 +71,24 @@ export interface QueryUserListReq
       | 'status'
     >
   > {}
-export type QueryUserListRes = List<UserModel>;
+export type QueryUserListRes = ListRes<UserModel>;
 
-export function queryUserList(params: QueryUserListReq & Pagination) {
-  const { current, pageSize, ...data } = params;
-
-  return axios.post<QueryUserListRes>('/api/user/search', data, {
-    params: { current, pageSize },
-    paramsSerializer: (obj: Record<string, any>) => {
-      return qs.stringify(obj);
-    },
-  });
+export function queryUserList(
+  searchParams: QueryUserListReq,
+  pageParams?: PageParams
+) {
+  return axios.post<QueryUserListRes>(
+    '/api/user/search',
+    // 请求体参数
+    { ...searchParams },
+    // 查询参数
+    {
+      params: { ...pageParams },
+      paramsSerializer: (obj: Record<string, any>) => {
+        return qs.stringify(obj);
+      },
+    }
+  );
 }
 
 /**
@@ -86,16 +96,20 @@ export function queryUserList(params: QueryUserListReq & Pagination) {
  */
 export type ExportUserListReq = QueryUserListReq;
 
-export function exportUserList(data: ExportUserListReq) {
-  return axios.post('/api/user/export', data, {
-    responseType: 'blob',
-  });
+export function exportUserList(searchParams: ExportUserListReq) {
+  return axios.post(
+    '/api/user/export',
+    { ...searchParams },
+    {
+      responseType: 'blob',
+    }
+  );
 }
 
 /**
  * 创建或更新用户表单模型
  */
-export type CreateUpdateUserModel = Partial<
+export type CreateOrUpdateUserModel = Partial<
   Pick<
     UserModel,
     | 'id'
@@ -113,10 +127,10 @@ export type CreateUpdateUserModel = Partial<
 /**
  * 创建，单个（近似于更新，只是没有ID，页面逻辑上可以与更新复用）和批量
  */
-export type CreateUserReq = List<CreateUpdateUserModel>;
+export type CreateUserReq = ListRes<CreateOrUpdateUserModel>;
 
 // 返回创建成功的数据列表
-export type CreateUserRes = List<Partial<UserModel>>;
+export type CreateUserRes = ListRes<Partial<UserModel>>;
 
 export function createUser(data: CreateUserReq) {
   return axios.post('/api/user/create', data);
@@ -125,7 +139,7 @@ export function createUser(data: CreateUserReq) {
 /**
  * 更新用户，单个
  */
-export type UpdateUserReq = CreateUpdateUserModel;
+export type UpdateUserReq = CreateOrUpdateUserModel;
 
 export type UpdateUserRes = Partial<UserModel>;
 

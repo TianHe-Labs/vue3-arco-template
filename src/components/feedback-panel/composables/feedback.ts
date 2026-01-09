@@ -1,4 +1,4 @@
-import { provide, inject, ref, Ref, shallowRef, reactive } from 'vue';
+import { provide, inject, ref, type Ref, shallowRef, reactive } from 'vue';
 import { Message, type FormInstance } from '@arco-design/web-vue';
 import axios from 'axios';
 

@@ -24,31 +24,31 @@
 
 ### 核心框架
 
-- **Vue 3.5.11**: 使用组合式 API (Composition API)
-- **TypeScript 5.5.4**: 类型安全
-- **Vite 5.2.13**: 构建工具
-- **Vue Router 4.5.0**: 路由管理
-- **Pinia 2.3.1**: 状态管理 (替代 Vuex)
+- **Vue 3.5.24**: 使用组合式 API (Composition API)
+- **TypeScript 5.9.3**: 类型安全
+- **Vite 7.2.2**: 构建工具
+- **Vue Router 4.6.3**: 路由管理
+- **Pinia 3.0.4**: 状态管理 (替代 Vuex)
 
 ### UI 框架
 
 - **ArcoDesign Vue 2.57.0**: 企业级 UI 组件库
-- **UnoCSS 0.58.9**: 原子化 CSS 框架
+- **UnoCSS 66.5.6**: 原子化 CSS 框架
 - **Iconify**: 图标库集成
 
 ### 开发工具
 
-- **ESLint + Prettier**: 代码规范
+- **ESLint**: 代码规范
 - **Stylelint**: 样式规范
-- **Husky + lint-staged**: Git 钩子
+- **simple-git-hooks + lint-staged**: Git 钩子
 - **commitlint**: 提交信息规范
 
 ### 其他依赖
 
-- **Axios 1.8.4**: HTTP 客户端
-- **Day.js 1.11.13**: 日期处理
-- **ECharts 5.6.0**: 图表库
-- **VueUse 12.8.2**: Vue 组合式工具集
+- **Axios 1.13.2**: HTTP 客户端
+- **Day.js 1.11.19**: 日期处理
+- **ECharts 6.0.0**: 图表库
+- **VueUse 13.9.0**: Vue 组合式工具集
 - **Mock.js**: 模拟数据
 
 ## 📁 项目结构
@@ -57,19 +57,19 @@
 vue3-arco-template/
 ├── config/                    # Vite 配置
 │   ├── plugin/               # 自定义插件
-│   ├── vite.config.base.mts  # 基础配置
-│   ├── vite.config.dev.mts   # 开发环境配置
-│   └── vite.config.prod.mts  # 生产环境配置
+│   ├── vite.config.base.mjs  # 基础配置
+│   ├── vite.config.dev.mjs   # 开发环境配置
+│   └── vite.config.prod.mjs  # 生产环境配置
 ├── src/
 │   ├── api/                  # API 接口
 │   ├── assets/               # 静态资源
-│   │   ├── style/           # 样式文件
+│   │   ├── styles/           # 样式文件
 │   │   └── images/          # 图片资源
 │   ├── components/           # 公共组件
 │   ├── composables/          # 组合式函数
 │   ├── directives/           # 自定义指令
 │   ├── layouts/              # 布局组件
-│   ├── locale/               # 使用 i18n 做字面量映射
+│   ├── locales/               # 使用 i18n 做字面量映射
 │   ├── mock/                 # 模拟数据
 │   ├── plugins/              # 插件
 │   ├── router/               # 路由配置
@@ -83,24 +83,20 @@ vue3-arco-template/
 └── package.json              # 项目配置
 ```
 
+### Stylelint/Elint 配置
+
 ## 🚀 快速开始
 
 ### 环境要求
 
-- Node.js >= 18.18.0
-- pnpm >= 8.0.0 (推荐)
+- Node.js >= 20.19.5
 
 ### 安装依赖
 
 ```bash
-# 使用 pnpm (推荐)
+
+# 使用 pnpm
 pnpm install
-
-# 或使用 npm
-npm install
-
-# 或使用 yarn
-yarn install
 ```
 
 ### 开发环境
@@ -123,7 +119,7 @@ pnpm lint-staged
 pnpm build
 
 # 预览构建结果
-pnpm preview
+npm preview
 
 # 生成构建报告
 pnpm report
@@ -135,7 +131,7 @@ pnpm report
 
 1. 在 `src/views/` 创建页面组件
 2. 在 `src/router/routes/modules/` 添加路由配置
-3. 在 `src/locale/zh-CN.ts` 添加 ~~国际化~~ 使用 i18n 做字面量映射
+3. 在 `src/locales/zh-CN.ts` 添加 ~~国际化~~ 使用 i18n 做字面量映射
 4. 在 `src/api/` 添加相关接口
 
 ### 2. 创建新组件
@@ -310,11 +306,11 @@ appStore.toggleTheme(false); // 亮色模式
 ```typescript
 // 路由定义
 export default {
-  path: '/dashboard',
-  name: 'Dashboard',
-  component: () => import('@/views/dashboard/index.vue'),
+  path: '/overview',
+  name: 'Overview',
+  component: () => import('@/views/overview/index.vue'),
   meta: {
-    locale: 'menu.dashboard',
+    locale: 'menu.overview',
     requiresAuth: true, // 需要认证
     roles: ['admin'], // 允许的角色
   },
@@ -338,9 +334,9 @@ const canAccess = accessRoute(route);
 ### 添加语言包
 
 ```typescript
-// src/locale/zh-CN.ts
+// src/locales/zh-CN.ts
 export default {
-  'menu.dashboard': '仪表盘',
+  'menu.overview': '概览',
   'menu.user': '用户管理',
 };
 ```
@@ -350,7 +346,7 @@ export default {
 ```vue
 <template>
   <div>
-    <h1>{{ $t('menu.dashboard') }}</h1>
+    <h1>{{ $t('menu.overview') }}</h1>
     <a-button>{{ $t('common.submit') }}</a-button>
   </div>
 </template>
@@ -394,11 +390,6 @@ Chart 全局组件在 src/components/index.ts 中配置引入
 ```bash
 # 代码检查
 pnpm lint-staged
-
-# 手动检查
-npx eslint src/
-npx prettier --write src/
-npx stylelint src/**/*.{vue,less,css}
 ```
 
 ### Git 提交规范
@@ -539,7 +530,7 @@ docker run -p 80:80 vue3-arco-template
 
 ```bash
 # 安装 Vercel CLI
-npm i -g vercel
+pnpm i -g vercel
 
 # 部署
 vercel
