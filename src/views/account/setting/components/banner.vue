@@ -2,8 +2,8 @@
   import { ref } from 'vue';
   import { updateUserAvatar } from '@/api/account';
   import { useUserStore } from '@/store';
-  import { FileItem, RequestOption, Upload } from '@arco-design/web-vue';
-  import { AxiosProgressEvent } from 'axios';
+  import { FileItem, RequestOption } from '@arco-design/web-vue';
+  import type { AxiosProgressEvent } from 'axios';
 
   const userStore = useUserStore();
 
@@ -29,7 +29,7 @@
     const onUploadProgress = (event: AxiosProgressEvent) => {
       let percent = '0.00';
       if (event.total && event.total > 0) {
-        percent = ((event.loaded / event.total) * 100).toFixed(2);
+        percent = ((event.loaded / event.total) * 100).toLocaleString();
       }
       // 从 axios获取上传进度 更新当前上传组件中
       onProgress(parseInt(percent, 10), event);
@@ -57,7 +57,7 @@
     };
   };
 
-  const onUploadChange = (fileItemList: FileItem[], fileItem: FileItem) => {
+  const onUploadChange = (_fileItemList: FileItem[], fileItem: FileItem) => {
     // console.log('upload change', fileItemList, fileItem);
     fileList.value = [{ ...fileItem }];
   };

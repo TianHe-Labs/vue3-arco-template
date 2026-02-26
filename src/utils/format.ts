@@ -28,7 +28,7 @@ export function formatNumberEnAbbr(obj: number): string {
   // 取对数匹配单位
   const symbols = ['', 'K', 'M', 'B', 'T'];
   const i = Math.floor(Math.log(obj) / Math.log(base));
-  return `${(obj / base ** i).toFixed(1)} ${symbols[i]}`;
+  return `${(obj / base ** i).toLocaleString()} ${symbols[i]}`;
 }
 
 // 数字格式化 中文单位，万进位
@@ -40,7 +40,7 @@ export function formatNumberZhAbbr(obj: number): string {
   // 取对数匹配单位
   const symbols = ['', ' 万', ' 亿', ' 万亿'];
   const i = Math.floor(Math.log(obj) / Math.log(base));
-  return `${(obj / base ** i).toFixed(1)} ${symbols[i]}`;
+  return `${(obj / base ** i).toLocaleString()} ${symbols[i]}`;
 }
 
 // 字节格式化
@@ -52,7 +52,7 @@ export function formatByte(obj: number): string {
   // 取对数匹配单位
   const symbols = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
   const i = Math.floor(Math.log(obj) / Math.log(base));
-  return `${(obj / base ** i).toFixed(1)} ${symbols[i]}`;
+  return `${(obj / base ** i).toLocaleString()} ${symbols[i]}`;
 }
 
 // 简单 Markdown 解析

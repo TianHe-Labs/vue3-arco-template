@@ -402,7 +402,11 @@ const { chartOption } = useChartOption((isDark) => {
         // },
         label: {
           alignTo: 'edge',
-          formatter: `{name|{b}: {@${currentFocusDataIndex.value}}}\n {ratio|{d}%}`,
+          //formatter: `{name|{b}: {@${currentFocusDataIndex.value}}}\n {ratio|{d}%}`,
+          formatter: (params: any) => {
+            // 如果需要处理数字显示
+            return`{name|${params.name}: ${params.value[currentFocusDataIndex.value].toLocaleString()}}\n {ratio|${params.percent}%}`
+          },
           minMargin: 5,
           edgeDistance: 10,
           lineHeight: 18,

@@ -171,7 +171,7 @@ const { rangeShortcuts } = useEnumOptions();
             {{ $t(`account.loginResult.text.${record.bioResult}`) }}
           </a-tag>
           <a-typography-text type="secondary">
-            匹配度：{{ (record.bioConfidence || 0).toFixed(2) }}%
+            匹配度：{{ (record.bioConfidence || 0).toLocaleString() }}%
           </a-typography-text>
         </div>
       </template>
