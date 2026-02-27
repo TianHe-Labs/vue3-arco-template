@@ -39,10 +39,7 @@ export function updateUserToken(data: UpdateRefreshTokenReq) {
 }
 
 // 登录用户获取个人信息
-export type QueryUserInfoRes = Omit<
-  UserModel,
-  'password' | 'accessToken' | 'refreshToken'
->;
+export type QueryUserInfoRes = Omit<UserModel, 'password'>;
 
 export function queryUserInfo() {
   return axios.get<QueryUserInfoRes>('/api/user/info');
@@ -77,12 +74,12 @@ export type UpdateUserAvatarRes = Pick<UserModel, 'avatar'>;
 
 export function updateUserAvatar(
   data: UpdateUserAvatarReq,
-  config?: AxiosRequestConfig
+  config?: AxiosRequestConfig,
 ) {
   return axios.patch<UpdateUserAvatarRes>(
     '/api/user/avatar/update',
     data,
-    config
+    config,
   );
 }
 
